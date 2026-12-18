@@ -101,6 +101,16 @@
   /* Cambio de vista (Hoy/Históricos): entrada suave, sin corte seco */
   #vista-hoy:not(.oculto),#vista-hist:not(.oculto){animation:entra .35s ease both}
   .tabs button.act{background:var(--azul);color:#fff}
+
+  /* ---------- selector de día (calendario: ver otro día, solo consulta) ----------
+     Arriba de «Mis servicios»: botones Hoy / Mañana + calendario. Si el día
+     elegido NO es hoy, la lista es SOLO LECTURA (como Históricos) y la
+     tarjeta «Nuevo desplazamiento» se oculta: trabajar solo se puede hoy. */
+  .dia-fila{display:flex;gap:10px}
+  .dia-fila button{margin:0;flex:1;background:#fff;color:var(--azul);border:2px solid var(--azul);box-shadow:none;padding:14px;font-size:16.5px}
+  .dia-fila button.act{background:var(--azul);color:#fff}
+  #in-fecha{text-align:center;font-weight:700;font-size:18px}
+  #lista-servicios{margin-top:14px}
   #vista-hoy>h3::before{content:"🗓️ "}
   #vista-hist>h3::before{content:"📚 "}
 
@@ -305,10 +315,16 @@
     <p class="mini" style="text-align:right;margin:0 0 6px"><a href="instructivo.html">📖 Instructivo paso a paso</a></p>
 
     <div id="vista-hoy">
-      <h3 style="margin:4px 0 8px">Mis servicios de hoy</h3>
+      <h3 id="titulo-servicios" style="margin:4px 0 8px">Mis servicios de hoy</h3>
+      <div class="dia-fila">
+        <button type="button" id="btn-dia-hoy" class="act">Hoy</button>
+        <button type="button" id="btn-dia-manana">Mañana</button>
+      </div>
+      <input type="date" id="in-fecha" aria-label="Ver los servicios de otro día">
+      <p class="mini oculto" id="aviso-lectura" style="margin:10px 0 0">👀 Estás viendo otro día: es solo consulta. Para trabajar, toca <strong>Hoy</strong>.</p>
       <div id="lista-servicios"><p class="mini">Cargando…</p></div>
 
-      <div class="card">
+      <div class="card" id="card-desp">
         <p style="margin:0"><strong>Nuevo desplazamiento</strong></p>
         <p class="mini">Para moverte entre puntos: de tu casa al especial, del especial a tu casa, a la planta o a tu ruta.</p>
         <label>Desde</label>
@@ -377,6 +393,14 @@ const PUNTO_TXT = {CASA:"Casa", TERMINO_RUTA:"Término de ruta", PLANTA:"Planta"
 let yo = null;              // {nomina, nombre}
 let serviciosHoy = [];
 let confirmaciones = {};    // servicio_id -> {ENTRADA:row, SALIDA:row}
+/* --- selector de día (calendario): ver otro día en SOLO LECTURA ---
+   fechaVista = día en pantalla en la pestaña del día (null = hoy).
+   Los datos VIVOS de hoy (serviciosHoy, confirmaciones, tramos) NO se
+   tocan al ver otro día: lo de otro día vive en serviciosVista /
+   confirmacionesVista y se pinta sin botones de acción. */
+let fechaVista = null;          // 'YYYY-MM-DD' en pantalla; null = hoy
+let serviciosVista = [];        // servicios del día en pantalla si no es hoy
+let confirmacionesVista = {};   // confirmaciones del día en pantalla si no es hoy
 let tramoAbierto = null;    // fila de tramos
 let gpsTimer = null, ultimoPunto = null, wakeLock = null;
 /* --- paquete de enganche --- */
@@ -559,7 +583,9 @@ function salir(){
 /* ---------- pantalla del día ---------- */
 async function cargarHoy(){
   const hoy = hoyMX();
+  fechaVista = hoy;   // al entrar, la pestaña del día siempre arranca en HOY
   serviciosHoy = await sb(`servicios?nomina=eq.${yo.nomina}&fecha=eq.${hoy}&order=folio.asc&select=*`) || [];
+  serviciosVista = serviciosHoy;
   confirmaciones = {};
   if(serviciosHoy.length){
     const ids = serviciosHoy.map(s=>s.id).join(",");
@@ -569,6 +595,7 @@ async function cargarHoy(){
   const sel = $("d-servicio");
   sel.innerHTML = '<option value="">— Ninguno —</option>' + serviciosHoy.map(s=>`<option value="${s.id}">Folio ${s.folio} · ${s.cliente||""}</option>`).join("");
   await refrescarTramos();
+  pintarSelectorDia();
   pintarServicios();
   destacarSiguiente(true);   // sin scroll: solo deja marcado el botón que sigue
 }
@@ -588,8 +615,89 @@ function estadoServicio(s){
   if(c.ENTRADA) return ["Entrada confirmada","ok"];
   return ["Sin confirmar",""];
 }
+/* ---------- selector de día: ver otro día en SOLO LECTURA ----------
+   Petición de Hector (2026-12-17 20:35): «Colocarle calendario, para ver
+   por ejemplo mañana». El operador elige un día (botones Hoy/Mañana o el
+   calendario) y ve SUS servicios de ese día, con la MISMA consulta a
+   Supabase filtrada por su nómina y la fecha elegida. REGLA: si el día
+   elegido NO es hoy, la vista es SOLO LECTURA (como Históricos): tarjetas
+   completas pero SIN botones de acción y sin «Nuevo desplazamiento».
+   La trivia, las estrellas, «Mi ciclo», las alertas y el 🆘 son de la
+   sesión/hoy y NO dependen del día elegido. */
+function esDiaHoy(){ return !fechaVista || fechaVista === hoyMX(); }
+function sumarDias(f, n){
+  const [a,m,d] = f.split("-").map(Number);
+  return new Date(Date.UTC(a, m-1, d+n)).toISOString().slice(0,10);   // 'YYYY-MM-DD'
+}
+function fechaCortaES(f){
+  const [a,m,d] = f.split("-").map(Number);
+  return new Intl.DateTimeFormat("es-MX",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short"}).format(new Date(Date.UTC(a, m-1, d)));
+}
+function tituloDia(){
+  const hoy = hoyMX();
+  if(esDiaHoy()) return "Mis servicios de hoy";
+  if(fechaVista === sumarDias(hoy, 1)) return "Mis servicios de mañana · " + fechaCortaES(fechaVista);
+  if(fechaVista === sumarDias(hoy, -1)) return "Mis servicios de ayer · " + fechaCortaES(fechaVista);
+  return "Mis servicios del " + fechaCortaES(fechaVista);
+}
+function pintarSelectorDia(){
+  const hoy = hoyMX();
+  $("titulo-servicios").textContent = tituloDia();
+  $("in-fecha").value = fechaVista || hoy;
+  $("btn-dia-hoy").classList.toggle("act", esDiaHoy());
+  $("btn-dia-manana").classList.toggle("act", fechaVista === sumarDias(hoy, 1));
+  $("card-desp").classList.toggle("oculto", !esDiaHoy());      // sin desplazamiento en solo lectura
+  $("aviso-lectura").classList.toggle("oculto", esDiaHoy());
+}
+async function cargarDia(fecha){
+  if(!fecha) return;
+  fechaVista = fecha;
+  pintarSelectorDia();
+  if(esDiaHoy()){
+    serviciosVista = serviciosHoy;                 // hoy ya está cargado: vista viva, sin recargar
+    pintarServicios();
+    destacarSiguiente(true);
+    return;
+  }
+  const c = $("lista-servicios");
+  c.innerHTML = '<p class="mini">Cargando…</p>';
+  try{
+    serviciosVista = await sb(`servicios?nomina=eq.${yo.nomina}&fecha=eq.${fecha}&order=folio.asc&select=*`) || [];
+    confirmacionesVista = {};
+    if(serviciosVista.length){
+      const ids = serviciosVista.map(s=>s.id).join(",");
+      const confs = await sb(`confirmaciones?servicio_id=in.(${ids})&select=*`) || [];
+      for(const cf of confs) (confirmacionesVista[cf.servicio_id] = confirmacionesVista[cf.servicio_id] || {})[cf.tipo] = cf;
+    }
+  }catch(e){ serviciosVista = []; confirmacionesVista = {}; msg("No se pudieron cargar los servicios de ese día."); }
+  pintarServicios();
+}
+/* Tarjetas de otro día: la misma información de la tarjeta (folio, cliente,
+   ruta, horarios, unidad, comentario del cliente, estatus) pero SIN la
+   cadena de pasos y SIN ningún botón de acción — solo consulta. */
+function pintarServiciosLectura(c){
+  if(!serviciosVista.length){ c.innerHTML = '<div class="card"><p style="font-size:17px;font-weight:800;color:var(--azul);margin:2px 0 4px">No tienes servicios especiales asignados para este día</p><p class="mini" style="margin:0">Si te asignan un servicio especial para este día, aparecerá aquí automáticamente.</p></div>'; return; }
+  c.innerHTML = serviciosVista.map(s=>{
+    const conf = confirmacionesVista[s.id] || {};
+    const cancelado = s.monitoreo_estatus === "CANCELADO";
+    let txt = "Sin confirmar", cls = "";
+    if(cancelado){ txt = "Cancelado por Monitoreo"; cls = "cancelado"; }
+    else if(conf.SALIDA){ txt = "Salida confirmada"; cls = "ok"; }
+    else if(conf.ENTRADA){ txt = "Entrada confirmada"; cls = "ok"; }
+    const com = comentarioDe(s);
+    return `<div class="card">
+      <div class="fila"><span class="folio">Folio ${s.folio} · ${s.cliente||""}</span><span class="estado ${cls}">${txt}</span></div>
+      <p style="margin:8px 0 2px"><strong>${s.origen||""}</strong> → <strong>${s.destino||""}</strong></p>
+      <p class="mini" style="margin:2px 0">Inicio ${s.hora_inicio_prog||"—"} · Regreso ${s.hora_regreso_prog||"—"} · ${s.tipo_unidad||""} ${s.placas?("· "+s.placas):""} ${s.unidad_texto?("· Unidad "+s.unidad_texto):""}</p>
+      ${s.monitoreo_estatus && !cancelado ? `<p class="mon-mini" style="margin:2px 0">Monitoreo: ${esc(s.monitoreo_estatus)}</p>` : ""}
+      ${com ? `<div class="comentario">💬 <strong>Comentario del cliente:</strong> ${esc(com)}</div>` : ""}
+      <p class="mini" style="margin:8px 0 0">👀 Solo consulta: este día no es hoy.</p>
+    </div>`;
+  }).join("");
+}
 function pintarServicios(){
   const c = $("lista-servicios");
+  if(!esDiaHoy()){ pintarServiciosLectura(c); return; }   // otro día: solo lectura
   if(!serviciosHoy.length){ c.innerHTML = '<div class="card"><p style="font-size:17px;font-weight:800;color:var(--azul);margin:2px 0 4px">Hoy no tienes servicios especiales asignados</p><p class="mini" style="margin:0">Cuando te asignen un servicio especial, aparecerá aquí automáticamente.</p></div>'; return; }
   c.innerHTML = serviciosHoy.map(s=>{
     const conf = confirmaciones[s.id] || {};
@@ -1753,6 +1861,9 @@ async function registrarEmergencia(){
   $("btn-sos").onclick = toqueSOS;
   $("btn-enterado").onclick = enteradoAlerta;
   $("tab-salir").onclick = salir;
+  $("btn-dia-hoy").onclick = ()=>cargarDia(hoyMX());
+  $("btn-dia-manana").onclick = ()=>cargarDia(sumarDias(hoyMX(), 1));
+  $("in-fecha").onchange = ()=>{ if($("in-fecha").value) cargarDia($("in-fecha").value); };
   $("tab-hoy").onclick = ()=>{ $("vista-hoy").classList.remove("oculto"); $("vista-hist").classList.add("oculto"); $("tab-hoy").classList.add("act"); $("tab-hist").classList.remove("act"); };
   $("tab-hist").onclick = ()=>{ $("vista-hist").classList.remove("oculto"); $("vista-hoy").classList.add("oculto"); $("tab-hist").classList.add("act"); $("tab-hoy").classList.remove("act"); cargarHist(); };
   if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
