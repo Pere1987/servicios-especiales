@@ -109,6 +109,19 @@
   .dia-fila{display:flex;gap:10px}
   .dia-fila button{margin:0;flex:1;background:#fff;color:var(--azul);border:2px solid var(--azul);box-shadow:none;padding:14px;font-size:16.5px}
   .dia-fila button.act{background:var(--azul);color:#fff}
+  /* ---------- «Nuevo desplazamiento» con BOTONES (sin listas) ----------
+     Hector (2026-12-17 20:49): las listas desplegables no le convencen;
+     la elección se hace tocando botones grandes, paso a paso: 1) ¿Desde
+     dónde sales?  2) ¿A dónde vas?  3) servicio relacionado (solo si el
+     origen o el destino es el especial). El botón elegido se marca en
+     azul SETTEPI lleno y «Iniciar desplazamiento» queda atenuado hasta
+     que la combinación es válida; ya válida, pulsa como paso principal. */
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+  .chips button{width:auto;flex:1 1 42%;margin:0;padding:17px 10px;font-size:16.5px;background:#fff;color:var(--azul);border:2px solid var(--azul);box-shadow:none}
+  .chips button.sel{background:linear-gradient(180deg,var(--azul2),var(--azul));color:#fff;border-color:var(--azul)}
+  #d-servicio button{flex-basis:100%}
+  #btn-desp.inactivo{background:#dde6ee;color:#7d93a5;box-shadow:none;animation:none}
+  #btn-desp:not(:disabled){animation:pulso 2.2s ease-out infinite}
   #in-fecha{text-align:center;font-weight:700;font-size:18px}
   #lista-servicios{margin-top:14px}
   #vista-hoy>h3::before{content:"🗓️ "}
@@ -327,13 +340,19 @@
       <div class="card" id="card-desp">
         <p style="margin:0"><strong>Nuevo desplazamiento</strong></p>
         <p class="mini">Para moverte entre puntos: de tu casa al especial, del especial a tu casa, a la planta o a tu ruta.</p>
-        <label>Desde</label>
-        <select id="d-origen"></select>
-        <label>Hacia</label>
-        <select id="d-destino"></select>
-        <label>Servicio relacionado (si aplica)</label>
-        <select id="d-servicio"><option value="">— Ninguno —</option></select>
-        <button class="b-amarillo" id="btn-desp">Iniciar desplazamiento</button>
+        <div id="desp-paso1">
+          <label>¿Desde dónde sales?</label>
+          <div class="chips" id="d-origen"></div>
+        </div>
+        <div id="desp-paso2" class="oculto">
+          <label>¿A dónde vas?</label>
+          <div class="chips" id="d-destino"></div>
+        </div>
+        <div id="desp-paso3" class="oculto">
+          <label>¿De qué servicio especial es?</label>
+          <div class="chips" id="d-servicio"></div>
+        </div>
+        <button class="b-amarillo inactivo" id="btn-desp" disabled>Iniciar desplazamiento</button>
       </div>
     </div>
 
@@ -592,8 +611,7 @@ async function cargarHoy(){
     const confs = await sb(`confirmaciones?servicio_id=in.(${ids})&select=*`) || [];
     for(const c of confs) (confirmaciones[c.servicio_id] = confirmaciones[c.servicio_id] || {})[c.tipo] = c;
   }
-  const sel = $("d-servicio");
-  sel.innerHTML = '<option value="">— Ninguno —</option>' + serviciosHoy.map(s=>`<option value="${s.id}">Folio ${s.folio} · ${s.cliente||""}</option>`).join("");
+  construirDespServicio();   // botones de «servicio relacionado» con los servicios de hoy
   await refrescarTramos();
   pintarSelectorDia();
   pintarServicios();
@@ -1086,8 +1104,66 @@ async function abrirTramo(datos){
   try{ const p = await posicion(); await registrarPunto(p); }catch(e){}
   return tramoAbierto;
 }
+/* ---------- «Nuevo desplazamiento» con BOTONES paso a paso ----------
+   Hector (2026-12-17 20:49): fuera las listas desplegables; la elección
+   se hace tocando botones grandes, una decisión por toque. Se usan los
+   MISMOS valores de siempre (PUNTOS / PUNTO_TXT) y el mismo modelo de
+   datos: solo cambia el mecanismo de entrada (el estado vive en `desp`).
+   Paso 1 origen → aparece el paso 2 destino (el origen elegido se excluye)
+   → si el origen o el destino es ESPECIAL aparece el paso 3 con los
+   servicios de hoy del operador (+ «Ninguno»). «Iniciar desplazamiento»
+   queda atenuado hasta que la combinación es válida. */
+const desp = {origen:"", destino:"", servicio:""};
+const PUNTO_ICO = {CASA:"🏠", TERMINO_RUTA:"📍", PLANTA:"🏭", SERVICIO_REGULAR:"🔄", ESPECIAL:"🛣️"};
+function despAplicaServicio(){ return desp.origen === "ESPECIAL" || desp.destino === "ESPECIAL"; }
+function construirDesp(){
+  $("d-origen").innerHTML = PUNTOS.map(p=>`<button type="button" data-v="${p}" onclick="elegirDesp('origen','${p}')">${PUNTO_ICO[p]} ${PUNTO_TXT[p]}</button>`).join("");
+  $("d-destino").innerHTML = PUNTOS.map(p=>`<button type="button" data-v="${p}" onclick="elegirDesp('destino','${p}')">${PUNTO_ICO[p]} ${PUNTO_TXT[p]}</button>`).join("");
+  pintarDesp();
+}
+function construirDespServicio(){
+  $("d-servicio").innerHTML = `<button type="button" data-v="" onclick="elegirDesp('servicio','')">🚫 Ninguno</button>`
+    + serviciosHoy.map(s=>`<button type="button" data-v="${s.id}" onclick="elegirDesp('servicio','${s.id}')">🛣️ Folio ${s.folio} · ${s.cliente||""}</button>`).join("");
+  if(desp.servicio && !serviciosHoy.some(s=>s.id===desp.servicio)) desp.servicio = "";
+  pintarDesp();
+}
+function pintarDesp(){
+  for(const b of $("d-origen").children) b.classList.toggle("sel", b.dataset.v === desp.origen);
+  for(const b of $("d-destino").children){
+    b.classList.toggle("sel", b.dataset.v === desp.destino);
+    b.classList.toggle("oculto", !!desp.origen && b.dataset.v === desp.origen);   // el destino excluye el origen elegido
+  }
+  for(const b of $("d-servicio").children) b.classList.toggle("sel", b.dataset.v === (desp.servicio || ""));
+  $("desp-paso2").classList.toggle("oculto", !desp.origen);
+  $("desp-paso3").classList.toggle("oculto", !despAplicaServicio());
+  const valido = !!desp.origen && !!desp.destino && desp.origen !== desp.destino;
+  const btn = $("btn-desp");
+  btn.disabled = !valido;
+  btn.classList.toggle("inactivo", !valido);
+}
+function elegirDesp(grupo, valor){
+  if(grupo === "origen"){
+    desp.origen = valor;
+    if(desp.destino === valor) desp.destino = "";          // si el destino quedó inválido, se limpia solo
+    if(!despAplicaServicio()) desp.servicio = "";
+    pintarDesp();
+    $("desp-paso2").scrollIntoView({behavior:"smooth", block:"center"});
+  }else if(grupo === "destino"){
+    desp.destino = valor;
+    if(!despAplicaServicio()) desp.servicio = "";
+    pintarDesp();
+    if(despAplicaServicio()) $("desp-paso3").scrollIntoView({behavior:"smooth", block:"center"});
+    else $("btn-desp").scrollIntoView({behavior:"smooth", block:"center"});
+  }else{
+    desp.servicio = valor;
+    pintarDesp();
+    $("btn-desp").scrollIntoView({behavior:"smooth", block:"center"});
+  }
+}
 async function iniciarDesplazamiento(){
-  const o = $("d-origen").value, d = $("d-destino").value, sid = $("d-servicio").value || null;
+  const o = desp.origen, d = desp.destino;
+  const sid = despAplicaServicio() ? (desp.servicio || null) : null;
+  if(!o || !d){ msg("Toca primero desde dónde sales y a dónde vas."); return; }
   if(o===d){ msg("El origen y el destino no pueden ser el mismo punto."); return; }
   const soltar = bloquearBoton($("btn-desp"), "⏳ Iniciando…");
   if(!soltar) return;
@@ -1848,11 +1924,7 @@ async function registrarEmergencia(){
 
 /* ---------- arranque ---------- */
 (function init(){
-  for(const p of PUNTOS){
-    $("d-origen").insertAdjacentHTML("beforeend", `<option value="${p}">${PUNTO_TXT[p]}</option>`);
-    $("d-destino").insertAdjacentHTML("beforeend", `<option value="${p}">${PUNTO_TXT[p]}</option>`);
-  }
-  $("d-origen").value = "CASA"; $("d-destino").value = "ESPECIAL";
+  construirDesp();   // botones de origen/destino de la tarjeta «Nuevo desplazamiento»
   $("btn-login").onclick = login;
   $("btn-desp").onclick = iniciarDesplazamiento;
   $("btn-vel").onclick = function(){ accionVel(this); };
