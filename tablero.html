@@ -52,6 +52,9 @@
   #ingreso-banner.oculto{display:none}
   #ingreso-banner button{background:var(--amarillo);color:var(--azul);padding:6px 12px;font-size:13px;float:right;margin-left:10px}
   .ing-item{border-left:6px solid var(--ok);background:#f1f8f2;border-radius:8px;padding:8px 12px;margin-top:8px;font-size:13.5px}
+  /* Histórico de ingresos: botones rápidos y conteo por operador */
+  .btn-rapido{padding:7px 12px;font-size:13px;background:#eef4fa;color:var(--azul);border:1.5px solid var(--azul);margin:0 4px 4px 0}
+  .hist-op{border-left:6px solid var(--azul2);background:#eef4fa;border-radius:8px;padding:6px 12px;margin-top:6px;font-size:13.5px}
   /* Operador del Mes en el tablero */
   .mes-flex{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
   .mes-flex img{width:140px;height:140px;object-fit:cover;border-radius:50%;border:4px solid var(--amarillo)}
@@ -83,6 +86,25 @@
       <h3 style="margin-top:0">🟢 Ingresos a la app <button id="btn-sonido" onclick="toggleSonidoIngreso()" style="float:right;padding:7px 14px;font-size:13.5px">🔔 Sonido: Sí</button></h3>
       <p class="mini" id="ingresos-resumen" style="margin:0">—</p>
       <div id="ingresos"><p class="mini">—</p></div>
+      <hr style="border:0;border-top:1px solid #e3ecf3;margin:14px 0">
+      <h4 style="margin:0 0 8px">📜 Histórico de ingresos</h4>
+      <p class="mini" style="margin:0 0 8px">Cada ingreso a la app queda guardado en la base; aquí se consulta por rango. Esta vista es aparte: el refresco automático no la borra.</p>
+      <p style="margin:0 0 8px">
+        <button class="btn-rapido" onclick="histRapido('hoy')">Hoy</button>
+        <button class="btn-rapido" onclick="histRapido('ayer')">Ayer</button>
+        <button class="btn-rapido" onclick="histRapido('7dias')">Últimos 7 días</button>
+        <button class="btn-rapido" onclick="histRapido('todo')">Todo</button>
+      </p>
+      <p style="margin:0">
+        <label>desde <input type="date" id="hist-desde"></label>
+        <label>hasta <input type="date" id="hist-hasta"></label>
+        <button id="btn-historico">Ver histórico</button>
+        <button id="btn-hist-csv" class="oculto">⬇️ Descargar reporte CSV</button>
+        <span class="mini" id="hist-msg"></span>
+      </p>
+      <p class="mini" id="hist-resumen" style="margin:8px 0 0"></p>
+      <div id="hist-conteos"></div>
+      <div id="hist-lista"><p class="mini">Elige un rango y toca «Ver histórico».</p></div>
     </div>
     <div class="card oculto" id="card-premios">
       <h3 style="margin-top:0">🎁 Premios por estrellas</h3>
@@ -235,6 +257,8 @@ function entrar(){
   $("in-fecha").value = hoyMX();
   $("in-desde").value = hoyMX();
   $("in-hasta").value = hoyMX();
+  $("hist-desde").value = hoyMX();
+  $("hist-hasta").value = hoyMX();
   cargarOperadores();
   cargar(); setInterval(cargar, 30000);
 }
@@ -349,6 +373,100 @@ function toggleSonidoIngreso(){
   sonidoIngreso = !sonidoIngreso;
   $("btn-sonido").textContent = sonidoIngreso ? "🔔 Sonido: Sí" : "🔕 Sonido: No";
   if(sonidoIngreso) beepIngreso();   // de paso desbloquea el audio con el toque
+}
+/* ---------- histórico de ingresos (petición de Hector, 2026-12-17 21:23) ----------
+   El guardado ya ocurre solo: cada login de operador deja su fila en
+   `ingresos` (permanente). Aquí solo se CONSULTA por rango, en su propio
+   contenedor: el refresco de 30 s (cargarIngresos) nunca lo toca, así que
+   si el admin está viendo un rango pasado, su vista no se borra — solo
+   cambia al tocar «Ver histórico» o un botón rápido.
+   El rango se define en días MX: un día MX va de las 06:00 UTC a las
+   06:00 UTC del día siguiente (mismo patrón que el panel de hoy). */
+const HIST_PRIMER_DIA = "2026-12-17";   // primer día con ingresos registrados
+const HIST_TOPE_LISTA = 500;            // renglones visibles en pantalla
+const HIST_TOPE_TRAER = 5000;           // tope de seguridad al traer el rango
+let histFilas = [], histRango = null;
+function sumarDiasMX(fecha, n){
+  const d = new Date(fecha + "T12:00:00.000Z");   // mediodía UTC: sin brincos de borde
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0,10);
+}
+async function verHistorico(){
+  const d1 = $("hist-desde").value, d2 = $("hist-hasta").value;
+  if(!d1 || !d2 || d1 > d2){ $("hist-msg").textContent = "Revisa el rango de fechas."; return; }
+  const btn = $("btn-historico");
+  btn.disabled = true; $("hist-msg").textContent = "Consultando…";
+  try{
+    const ini = d1 + "T06:00:00.000Z";   // 00:00 hora MX (UTC-6)
+    const fin = new Date(new Date(d2 + "T06:00:00.000Z").getTime() + 86400000).toISOString();
+    let rows = [];
+    while(rows.length < HIST_TOPE_TRAER){
+      const lote = await sb(`ingresos?creado_en=gte.${ini}&creado_en=lt.${fin}&order=creado_en.desc&limit=1000&offset=${rows.length}&select=id,operador_nomina,nombre,creado_en`) || [];
+      rows = rows.concat(lote);
+      if(lote.length < 1000) break;
+    }
+    histFilas = rows; histRango = {desde:d1, hasta:d2};
+    pintarHistorico(rows.length >= HIST_TOPE_TRAER);
+    $("btn-hist-csv").classList.toggle("oculto", !rows.length);
+    $("hist-msg").textContent = "";
+  }catch(e){
+    histFilas = []; histRango = null;
+    $("hist-resumen").textContent = "";
+    $("hist-conteos").innerHTML = "";
+    $("hist-lista").innerHTML = '<p class="mini">No se pudo consultar el histórico (¿ya se aplicó ingresos.sql?).</p>';
+    $("btn-hist-csv").classList.add("oculto");
+    $("hist-msg").textContent = "";
+  }
+  btn.disabled = false;
+}
+function pintarHistorico(cortado){
+  const rows = histFilas, desde = histRango.desde, hasta = histRango.hasta;
+  const porOp = {};
+  for(const r of rows){
+    if(!porOp[r.operador_nomina]) porOp[r.operador_nomina] = {nombre: r.nombre || r.operador_nomina, n: 0};
+    porOp[r.operador_nomina].n++;
+  }
+  const ops = Object.keys(porOp).map(nom=>({nomina: nom, nombre: porOp[nom].nombre, n: porOp[nom].n}))
+    .sort((a,b)=> (b.n - a.n) || a.nombre.localeCompare(b.nombre));
+  $("hist-resumen").innerHTML = rows.length
+    ? `<strong>${desde} → ${hasta}</strong>: ${rows.length} ingreso(s) · ${ops.length} operador(es) único(s)` + (cortado ? ` · <span class="no">se alcanzó el tope de ${HIST_TOPE_TRAER} registros; acota el rango</span>` : "")
+    : `Sin ingresos registrados entre el ${desde} y el ${hasta}.`;
+  $("hist-conteos").innerHTML = ops.length
+    ? '<p class="mini" style="margin:8px 0 0">Ingresos por operador en el rango (quién ha entrado más primero):</p>'
+      + ops.map(o=>`<div class="hist-op">🟢 <strong>${esc(o.nombre)}</strong> · Nómina ${esc(o.nomina)} · <strong>${o.n}</strong> ingreso(s)</div>`).join("")
+    : "";
+  const visibles = rows.slice(0, HIST_TOPE_LISTA);
+  $("hist-lista").innerHTML = rows.length
+    ? visibles.map(r=>`<div class="ing-item">🟢 <strong>${esc(r.nombre || r.operador_nomina)}</strong> · Nómina ${esc(r.operador_nomina)} · ${soloFechaMX(r.creado_en)} · ${horaMX(r.creado_en)}</div>`).join("")
+      + (rows.length > HIST_TOPE_LISTA ? `<p class="mini">Mostrando los ${HIST_TOPE_LISTA} ingresos más recientes de ${rows.length}; el reporte CSV trae el rango completo.</p>` : "")
+    : '<p class="mini">Sin ingresos en este rango.</p>';
+}
+function histRapido(tipo){
+  const hoy = hoyMX();
+  let d1 = hoy, d2 = hoy;
+  if(tipo === "ayer"){ d1 = d2 = sumarDiasMX(hoy, -1); }
+  else if(tipo === "7dias"){ d1 = sumarDiasMX(hoy, -6); }
+  else if(tipo === "todo"){ d1 = HIST_PRIMER_DIA; }
+  $("hist-desde").value = d1; $("hist-hasta").value = d2;
+  verHistorico();
+}
+/* Reporte CSV del histórico: columnas Fecha, Hora, Nombre, Nómina —
+   separador coma y BOM UTF-8 (abre directo en Excel), con el mismo
+   patrón Blob de la descarga de servicios. Trae TODO el rango ya
+   consultado (no solo los 500 visibles), en orden cronológico. */
+function descargarHistoricoCSV(){
+  if(!histFilas.length || !histRango) return;
+  const filas = [["Fecha","Hora","Nombre","Nómina"]];
+  const cron = histFilas.slice().sort((a,b)=> new Date(a.creado_en) - new Date(b.creado_en));
+  for(const r of cron) filas.push([soloFechaMX(r.creado_en), horaMX(r.creado_en).replace(" h",""), r.nombre || "", r.operador_nomina || ""]);
+  const csv = filas.map(r=>r.map(csvCel).join(",")).join("\r\n");
+  const blob = new Blob(["\ufeff" + csv], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `ingresos_app_${histRango.desde}_a_${histRango.hasta}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  $("hist-msg").textContent = `✅ Reporte descargado: ${histFilas.length} ingreso(s) del rango.`;
 }
 async function cargar(){
   cargarIngresos();   // panel y alertas de ingresos (corre en cada refresco de 30 s)
@@ -710,6 +828,8 @@ $("btn-ver").onclick = cargar;
 $("btn-alerta").onclick = enviarAlerta;
 $("btn-cerrar-ruta").onclick = cerrarRuta;
 $("btn-descargar").onclick = descargarServicios;
+$("btn-historico").onclick = verHistorico;
+$("btn-hist-csv").onclick = descargarHistoricoCSV;
 if(localStorage.getItem("se_admin")) entrar();
 </script>
 </body>
