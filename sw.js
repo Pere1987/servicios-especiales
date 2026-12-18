@@ -1,5 +1,5 @@
 // Service worker: cache del cascarón de la app (los datos siempre van a la red/Supabase).
-const CACHE = "se-especiales-v14";
+const CACHE = "se-especiales-v15";
 const SHELL = ["./", "./index.html", "./tablero.html", "./instructivo.html", "./celebracion.html", "./plantilla-demo.jpg", "./config.js", "./manifest.webmanifest", "./icon.svg", "./settepi-logo.png", "./settepi-logo-transparente.png", "./instructivo.png", "./fondo.jpg"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -2432,7 +2432,13 @@ function iniciarAlertas(){
 async function revisarAlertas(){
   if(!yo) return;
   try{
-    const rows = await sb(`alertas?leida_at=is.null&or=(operador_nomina.eq.${yo.nomina},operador_nomina.eq.TODOS)&order=created_at.asc&select=id,mensaje,created_at`) || [];
+    let rows = null;
+    try{
+      rows = await sb(`alertas?leida_at=is.null&or=(operador_nomina.eq.${yo.nomina},operador_nomina.eq.TODOS)&order=created_at.asc&select=id,mensaje,created_at,audio`);
+    }catch(e){
+      rows = await sb(`alertas?leida_at=is.null&or=(operador_nomina.eq.${yo.nomina},operador_nomina.eq.TODOS)&order=created_at.asc&select=id,mensaje,created_at`);
+    }
+    rows = rows || [];
     const conocidas = new Set([...colaAlertas.map(a=>a.id), alertaActual ? alertaActual.id : null]);
     for(const a of rows) if(!conocidas.has(a.id)) colaAlertas.push(a);
     if(!alertaActual && colaAlertas.length) mostrarAlerta();
@@ -2447,20 +2453,40 @@ function hablarAlerta(texto){
     speechSynthesis.speak(u);
   }catch(e){ /* si el navegador bloquea la voz, la pantalla sigue siendo el aviso */ }
 }
+/* Alerta de VOZ del monitor: si la alerta trae grabación (`audio`, data
+   URL base64 que manda el tablero), se REPRODUCE la voz real en lugar de
+   la lectura por TTS. Sin audio, se lee el texto como siempre. */
+let alertaAudio = null;
+function reproducirAudioAlerta(a){
+  detenerAudioAlerta();
+  if(!a || !a.audio) return false;
+  try{
+    alertaAudio = new Audio(a.audio);
+    alertaAudio.play().catch(()=>{ /* autoplay bloqueado: queda el texto en pantalla */ });
+    return true;
+  }catch(e){ return false; }
+}
+function detenerAudioAlerta(){
+  if(alertaAudio){
+    try{ alertaAudio.pause(); alertaAudio.src = ""; }catch(e){}
+    alertaAudio = null;
+  }
+}
 function mostrarAlerta(){
   alertaActual = colaAlertas.shift() || null;
   if(!alertaActual) return;
   $("alerta-texto").textContent = alertaActual.mensaje;
   $("alerta-overlay").classList.remove("oculto");
   if(navigator.vibrate) navigator.vibrate([300,120,300]);
-  hablarAlerta(alertaActual.mensaje);
+  if(!reproducirAudioAlerta(alertaActual)) hablarAlerta(alertaActual.mensaje);
   if(alertaVozTimer) clearTimeout(alertaVozTimer);
   const idActual = alertaActual.id;
-  alertaVozTimer = setTimeout(()=>{ if(alertaActual && alertaActual.id === idActual) hablarAlerta(alertaActual.mensaje); }, 20000);
+  alertaVozTimer = setTimeout(()=>{ if(alertaActual && alertaActual.id === idActual && !reproducirAudioAlerta(alertaActual)) hablarAlerta(alertaActual.mensaje); }, 20000);
 }
 async function enteradoAlerta(){
   if(alertaVozTimer){ clearTimeout(alertaVozTimer); alertaVozTimer = null; }
   if(window.speechSynthesis) speechSynthesis.cancel();
+  detenerAudioAlerta();
   const a = alertaActual; alertaActual = null;
   $("alerta-overlay").classList.add("oculto");
   if(a){

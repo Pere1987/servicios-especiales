@@ -109,6 +109,7 @@
   </section>
 
   <section id="vista-tablero" class="oculto">
+    <p style="margin:0 0 12px"><button id="btn-voz" onclick="toggleVoz()" style="padding:8px 14px;font-size:14px">🔊 Anuncios por voz: Sí</button> <span class="mini">El tablero anuncia en voz alta: emergencias 🆘, excesos de velocidad, unidades que pierden señal y alertas confirmadas por el operador.</span></p>
     <div id="emergencias"></div>
     <div id="ingreso-banner" class="oculto"></div>
     <div class="card">
@@ -149,9 +150,11 @@
     </div>
     <div class="card">
       <h3 style="margin-top:0">📣 Enviar alerta a operador</h3>
-      <p class="mini">La alerta aparece en pantalla completa en la app del operador (y se lee en voz alta). Ejemplo: «⚠️ Accidente adelante, cambia de ruta».</p>
+      <p class="mini">La alerta aparece en pantalla completa en la app del operador (y se lee en voz alta). Ejemplo: «⚠️ Accidente adelante, cambia de ruta». También puedes <strong>grabar una alerta de voz</strong>: el operador la escucha con tu voz en su app.</p>
       <p><select id="al-operador" style="min-width:280px"></select></p>
       <p><textarea id="al-mensaje" placeholder="Texto de la alerta…"></textarea></p>
+      <p style="margin:10px 0 0"><button id="btn-grabar" style="background:#eef4fa;color:var(--azul);border:1.5px solid var(--azul)">🎙️ Grabar alerta de voz</button> <span class="mini" id="al-grab-estado"></span></p>
+      <p id="al-audio-fila" class="oculto" style="margin:8px 0 0"><audio id="al-audio-preview" controls style="width:100%;max-width:430px"></audio><br><button id="btn-descartar-audio" style="padding:7px 12px;font-size:13px;background:#eef4fa;color:var(--azul);border:1.5px solid var(--azul)">🗑️ Descartar grabación</button></p>
       <p><button id="btn-alerta">Enviar alerta</button> <span class="mini" id="al-msg"></span></p>
     </div>
     <div class="card top3">
@@ -194,9 +197,7 @@
         <button id="btn-cerrar-ruta" style="padding:8px 14px;font-size:13.5px">Cerrar ✕</button>
       </div>
       <p class="mini leyenda" style="margin:8px 0">
-        <span><i style="background:#ff8f00"></i>Desplazamiento</span>
-        <span><i style="background:#1565c0"></i>Servicio de ida</span>
-        <span><i style="background:#1e9e42"></i>Servicio de regreso</span>
+        <span><i style="background:#7b1fa2"></i>Recorrido</span>
         <span>🔴 Punto con exceso de velocidad</span>
       </p>
       <div id="mapa-ruta"></div>
@@ -234,6 +235,18 @@ async function sbWrite(path, method, body){
     body: body ? JSON.stringify(body) : undefined
   });
   if(!r.ok) throw new Error("Supabase " + r.status);
+}
+/* POST que devuelve la fila creada (return=representation): lo usa el envío
+   de alertas para conocer el id y vigilar cuándo el operador la confirma. */
+async function sbPost(path, body){
+  const r = await fetch(CFG.SUPABASE_URL + "/rest/v1/" + path, {
+    method: "POST", headers:{apikey:CFG.SUPABASE_ANON_KEY, Authorization:"Bearer " + CFG.SUPABASE_ANON_KEY,
+      "Content-Type":"application/json", Prefer:"return=representation"},
+    body: JSON.stringify(body)
+  });
+  if(!r.ok) throw new Error("Supabase " + r.status);
+  const rows = await r.json();
+  return Array.isArray(rows) ? (rows[0] || null) : rows;
 }
 function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 /* ---------- login: nómina + apellido (misma regla que la app del operador) ---------- */
@@ -296,25 +309,207 @@ function entrar(){
   $("in-hasta").value = hoyMX();
   $("hist-desde").value = hoyMX();
   $("hist-hasta").value = hoyMX();
+  pintarBotonVoz();
   cargarOperadores();
   cargar(); setInterval(cargar, 30000);
+}
+/* ---------- anuncios por VOZ en el monitor (petición de Hector, 2026-12-18) ----------
+   El tablero anuncia en voz alta (speechSynthesis, es-MX) los eventos
+   NUEVOS que detecta en su refresco de 30 s:
+   · 🆘 emergencia de un operador,
+   · 🚨 nuevo exceso de velocidad,
+   · ⚠️ unidad que pierde señal por más de 5 minutos,
+   · ✅ alerta enviada que el operador ya confirmó («Enterado»).
+   Cada evento se anuncia UNA sola vez: los detectores llevan el registro
+   de ids/claves ya anunciados y la PRIMERA pasada solo marca la línea
+   base (lo que ya estaba no suena). El interruptor «🔊 Anuncios por voz»
+   va visible arriba del tablero y su estado se recuerda (localStorage).
+   Los navegadores exigen una interacción previa para poder hablar: si
+   aún no la hubo, los anuncios quedan EN COLA y se dicen en la primera
+   interacción (clic, toque o tecla) — la emergencia NO se pierde. */
+let vozOn = localStorage.getItem("se_voz_anuncios") !== "0";
+let vozInteraccion = false;
+const vozCola = [];
+const vozVistos = {emergencia:new Set(), exceso:new Set(), sin:new Set()};
+const vozBase = {emergencia:false, exceso:false, sin:false};
+function hablarTablero(texto){
+  try{
+    if(!("speechSynthesis" in window)) return;
+    const u = new SpeechSynthesisUtterance(texto);
+    u.lang = "es-MX"; u.rate = 1; u.volume = 1;
+    const voces = speechSynthesis.getVoices();
+    const v = voces.find(x=>/es[-_]MX/i.test(x.lang)) || voces.find(x=>/^es/i.test(x.lang));
+    if(v) u.voice = v;
+    speechSynthesis.speak(u);
+  }catch(e){ /* si el navegador bloquea la voz, el aviso visual sigue */ }
+}
+function anunciarVoz(texto){
+  if(!vozOn) return;
+  if(!vozInteraccion){           // sin interacción previa: a la cola, no se pierde
+    vozCola.push(texto);
+    if(vozCola.length > 20) vozCola.splice(0, vozCola.length - 20);
+    return;
+  }
+  hablarTablero(texto);
+}
+function desbloquearVoz(){
+  if(vozInteraccion) return;
+  vozInteraccion = true;
+  const pendientes = vozCola.splice(0, vozCola.length);
+  for(const t of pendientes) hablarTablero(t);
+}
+window.addEventListener("pointerdown", desbloquearVoz);
+window.addEventListener("keydown", desbloquearVoz);
+function toggleVoz(){
+  vozOn = !vozOn;
+  try{ localStorage.setItem("se_voz_anuncios", vozOn ? "1" : "0"); }catch(e){}
+  pintarBotonVoz();
+  if(vozOn){ desbloquearVoz(); hablarTablero("Anuncios por voz activados."); }
+}
+function pintarBotonVoz(){
+  const b = $("btn-voz");
+  if(b) b.textContent = vozOn ? "🔊 Anuncios por voz: Sí" : "🔇 Anuncios por voz: No";
+}
+/* Detectores: se alimentan de los datos que el refresco YA trae (sin
+   consultas nuevas, salvo la de alertas leídas de arriba). */
+function detectarEmergenciasVoz(emg){
+  if(!vozBase.emergencia){ vozBase.emergencia = true; for(const e of emg) vozVistos.emergencia.add(e.id); return; }
+  for(const e of emg){
+    if(vozVistos.emergencia.has(e.id)) continue;
+    vozVistos.emergencia.add(e.id);
+    const nombre = (e.operadores || {}).nombre || e.operador_nomina;
+    anunciarVoz(`Emergencia: ${nombre}${e.folio ? ", folio " + e.folio : ""}. Revisa el tablero.`);
+  }
+}
+function detectarExcesosVoz(items){
+  if(!vozBase.exceso){ vozBase.exceso = true; for(const it of items) vozVistos.exceso.add(`${it.p.tramo_id}|${it.p.fecha_hora}`); return; }
+  const nuevos = items.filter(it=>!vozVistos.exceso.has(`${it.p.tramo_id}|${it.p.fecha_hora}`));
+  for(const it of items) vozVistos.exceso.add(`${it.p.tramo_id}|${it.p.fecha_hora}`);
+  nuevos.slice(0, 3).forEach(({s, p, lim})=>anunciarVoz(`Exceso de velocidad: ${s.operador_nombre || "un operador"} va a ${Math.round(Number(p.velocidad))} kilómetros por hora, folio ${s.folio}, límite ${lim}.`));
+  if(nuevos.length > 3) anunciarVoz(`Y ${nuevos.length - 3} excesos de velocidad más; revísalos en el tablero.`);
+}
+function detectarSinSenalVoz(unidades){
+  const ahora = unidades.filter(u=>u.sin);
+  if(!vozBase.sin){ vozBase.sin = true; for(const u of ahora) vozVistos.sin.add(`${u.t.id}|${u.ultimo.fecha_hora}`); return; }
+  for(const u of ahora){
+    const clave = `${u.t.id}|${u.ultimo.fecha_hora}`;
+    if(vozVistos.sin.has(clave)) continue;
+    vozVistos.sin.add(clave);
+    anunciarVoz(`Sin señal: la unidad de ${nombreVivo(u)} lleva más de 5 minutos sin GPS; último punto ${haceCuanto(u.ultimo.fecha_hora)}.`);
+  }
 }
 /* ---------- alertas a operadores ---------- */
 async function cargarOperadores(){
   try{
     const ops = await sb(`operadores?activo=eq.true&order=nombre.asc&select=nomina,nombre`) || [];
+    window._opsPorNomina = {};
+    for(const o of ops) window._opsPorNomina[o.nomina] = o.nombre;
     $("al-operador").innerHTML = '<option value="TODOS">📣 Todos los operadores activos</option>' +
       ops.map(o=>`<option value="${o.nomina}">${esc(o.nombre)} · ${o.nomina}</option>`).join("");
   }catch(e){}
 }
 async function enviarAlerta(){
   const destino = $("al-operador").value, texto = $("al-mensaje").value.trim();
-  if(!texto){ $("al-msg").textContent = "Escribe el texto de la alerta."; return; }
+  const tieneAudio = !!alAudioDataUrl;
+  if(!texto && !tieneAudio){ $("al-msg").textContent = "Escribe el texto de la alerta o graba una de voz."; return; }
+  // Con audio, el texto puede ir vacío: la app muestra este mensaje de
+  // respaldo y reproduce la grabación (ver parche-app-voz.md).
+  const mensajeFinal = texto || "🎙️ Alerta de voz de Monitoreo: escúchala en tu app.";
   try{
-    await sbWrite("alertas", "POST", {operador_nomina: destino, mensaje: texto});
-    $("al-msg").textContent = "✅ Alerta enviada a " + (destino === "TODOS" ? "todos los operadores" : destino) + " · " + horaMX(Date.now());
+    let fila = null, conAudio = false;
+    if(tieneAudio){
+      try{
+        fila = await sbPost("alertas", {operador_nomina: destino, mensaje: mensajeFinal, audio: alAudioDataUrl});
+        conAudio = true;
+      }catch(eAudio){
+        // La columna `audio` aún no existe (falta aplicar sql/alerta-voz.sql):
+        // la alerta de TEXTO se envía igual, sin el audio, y se avisa.
+        fila = await sbPost("alertas", {operador_nomina: destino, mensaje: mensajeFinal});
+      }
+    }else{
+      fila = await sbPost("alertas", {operador_nomina: destino, mensaje: mensajeFinal});
+    }
+    if(fila && fila.id) vigilarAlerta(fila);
+    $("al-msg").textContent = "✅ Alerta enviada a " + (destino === "TODOS" ? "todos los operadores" : destino) + " · " + horaMX(Date.now())
+      + (tieneAudio && !conAudio ? " · ⚠️ Sin el audio: falta aplicar el SQL de la columna «audio» (sql/alerta-voz.sql); la alerta de texto sí llegó." : "")
+      + (conAudio ? " · 🎙️ con audio" : "");
     $("al-mensaje").value = "";
+    if(tieneAudio) descartarAudio(true);
   }catch(e){ $("al-msg").textContent = "No se pudo enviar (¿ya se aplicó gamificacion.sql?)."; }
+}
+/* ---------- alerta de VOZ: grabar con el micrófono (MediaRecorder) ----------
+   El audio viaja como data URL base64 en la columna `alertas.audio` (mismo
+   criterio que las fotos/plantillas de reconocimientos: sin Storage).
+   Grabación corta a propósito: tope de 60 s para que el base64 no pese. */
+let alRecorder = null, alChunks = [], alAudioDataUrl = null, alGrabTimer = null, alGrabSegs = 0;
+async function toggleGrabar(){
+  if(alRecorder && alRecorder.state === "recording"){ alRecorder.stop(); return; }
+  if(!navigator.mediaDevices || !window.MediaRecorder){ $("al-grab-estado").textContent = "Este navegador no puede grabar audio."; return; }
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    alChunks = [];
+    const mime = ["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(m=>{ try{ return MediaRecorder.isTypeSupported(m); }catch(e){ return false; } });
+    alRecorder = new MediaRecorder(stream, mime ? {mimeType: mime} : undefined);
+    alRecorder.ondataavailable = e=>{ if(e.data && e.data.size) alChunks.push(e.data); };
+    alRecorder.onstop = ()=>{
+      stream.getTracks().forEach(t=>t.stop());
+      if(alGrabTimer){ clearInterval(alGrabTimer); alGrabTimer = null; }
+      $("btn-grabar").textContent = "🎙️ Grabar alerta de voz";
+      const blob = new Blob(alChunks, {type: alRecorder.mimeType || "audio/webm"});
+      const rd = new FileReader();
+      rd.onload = ()=>{
+        alAudioDataUrl = String(rd.result || "");
+        $("al-audio-preview").src = alAudioDataUrl;
+        $("al-audio-fila").classList.remove("oculto");
+        $("al-grab-estado").textContent = "🎙️ Audio listo: escúchalo y toca «Enviar alerta» (puedes no escribir texto).";
+      };
+      rd.readAsDataURL(blob);
+    };
+    alRecorder.start();
+    alGrabSegs = 0;
+    $("btn-grabar").textContent = "⏹️ Detener grabación";
+    $("al-grab-estado").textContent = "🔴 Grabando… 0 s (máx. 60 s)";
+    alGrabTimer = setInterval(()=>{
+      alGrabSegs++;
+      $("al-grab-estado").textContent = `🔴 Grabando… ${alGrabSegs} s (máx. 60 s)`;
+      if(alGrabSegs >= 60 && alRecorder && alRecorder.state === "recording") alRecorder.stop();
+    }, 1000);
+  }catch(e){ $("al-grab-estado").textContent = "No se pudo usar el micrófono (permiso denegado o no disponible)."; }
+}
+function descartarAudio(silencioso){
+  alAudioDataUrl = null;
+  const a = $("al-audio-preview");
+  if(a){ a.removeAttribute("src"); try{ a.load(); }catch(e){} }
+  $("al-audio-fila").classList.add("oculto");
+  if(!silencioso) $("al-grab-estado").textContent = "";
+}
+/* ---------- vigilancia de alertas enviadas (confirmación del operador) ----
+   Cada alerta enviada desde ESTE tablero se guarda en localStorage; en cada
+   refresco se revisa si ya trae `leida_at` (el operador tocó «Enterado» en
+   su app) y, si sí, se anuncia por voz una sola vez y sale de la lista. */
+function vigilarAlerta(fila){
+  try{
+    const lista = JSON.parse(localStorage.getItem("se_alertas_vigilar") || "[]");
+    lista.push({id: fila.id, destino: fila.operador_nomina, mensaje: fila.mensaje || ""});
+    while(lista.length > 20) lista.shift();
+    localStorage.setItem("se_alertas_vigilar", JSON.stringify(lista));
+  }catch(e){}
+}
+async function revisarAlertasLeidas(){
+  let lista = [];
+  try{ lista = JSON.parse(localStorage.getItem("se_alertas_vigilar") || "[]"); }catch(e){}
+  if(!lista.length) return;
+  try{
+    const rows = await sb(`alertas?id=in.(${lista.map(a=>a.id).join(",")})&leida_at=not.is.null&select=id,operador_nomina,leida_at`) || [];
+    if(!rows.length) return;
+    const leidas = new Set(rows.map(r=>r.id));
+    for(const a of lista){
+      if(!leidas.has(a.id)) continue;
+      const nombre = a.destino === "TODOS" ? "los operadores" : ((window._opsPorNomina || {})[a.destino] || ("la nómina " + a.destino));
+      anunciarVoz(`Alerta confirmada: ${nombre} ya vio la alerta: ${String(a.mensaje || "").slice(0, 90)}`, "alerta:" + a.id);
+    }
+    try{ localStorage.setItem("se_alertas_vigilar", JSON.stringify(lista.filter(a=>!leidas.has(a.id)))); }catch(e){}
+  }catch(e){ /* si la tabla aún no existe, se reintenta en el siguiente refresco */ }
 }
 /* ---------- emergencias ---------- */
 async function atenderEmergencia(id){
@@ -508,6 +703,7 @@ function descargarHistoricoCSV(){
 async function cargar(){
   cargarIngresos();   // panel y alertas de ingresos (corre en cada refresco de 30 s)
   cargarMapaVivo();   // mapa en vivo de unidades en recorrido (mismo refresco de 30 s)
+  revisarAlertasLeidas();   // alertas enviadas ya confirmadas por el operador (anuncio por voz)
   const fecha = $("in-fecha").value || hoyMX();
   // Emergencias sin atender: banner fijo arriba (paleta SETTEPI)
   try{
@@ -515,6 +711,7 @@ async function cargar(){
     $("emergencias").innerHTML = emg.length
       ? `<strong style="font-size:16.5px">🆘 EMERGENCIAS SIN ATENDER (${emg.length})</strong>` + emg.map(e=>`<div class="emg"><strong>${esc((e.operadores||{}).nombre || e.operador_nomina)}</strong> · Folio ${e.folio ?? "—"} · ${horaMX(e.created_at)} · ${e.lat != null ? `<a href="https://www.google.com/maps/search/?api=1&query=${e.lat},${e.lng}" target="_blank" rel="noopener">📍 Ver ubicación</a>` : "sin ubicación"}<button onclick="atenderEmergencia('${e.id}')">Atendida</button></div>`).join("")
       : "";
+    detectarEmergenciasVoz(emg);
   }catch(e){ $("emergencias").innerHTML = ""; }
   // Premios por estrellas: cada 100 ⭐ = 1 premio; queda pendiente si los
   // premios ganados (floor(total/100)) superan los ya entregados
@@ -627,6 +824,7 @@ async function pintarExcesos(servs, tramoPor, fecha){
       if(Number(p.velocidad) > lim) items.push({s, p, lim});
     }
     items.sort((a,b)=> new Date(b.p.fecha_hora) - new Date(a.p.fecha_hora));
+    detectarExcesosVoz(items);
     $("excesos-hoy").innerHTML = items.length
       ? `<p class="mini" style="margin:0">${items.length} punto(s) sobre el límite (LOCAL 60 · FORÁNEO 80 km/h), del más reciente al más antiguo:</p>` +
         items.slice(0,40).map(({s,p,lim})=>`<div class="exc-item">🚨 <strong>${esc(s.operador_nombre||"—")}</strong> · Folio ${s.folio} · <strong>${Math.round(Number(p.velocidad))} km/h</strong> (límite ${lim}) · ${horaMX(p.fecha_hora)} · <a href="${mapsLink(p.lat,p.lng)}" target="_blank" rel="noopener">📍 Ver punto</a></div>`).join("") +
@@ -688,7 +886,10 @@ function asegurarLeaflet(){
   });
   return leafletPromesa;
 }
-const COLOR_TRAMO = t => t.tipo_tramo === "DESPLAZAMIENTO" ? "#ff8f00" : (t.es_regreso ? "#1e9e42" : "#1565c0");
+/* Recorrido SIEMPRE en MORADO fuerte #7b1fa2 (Hector, 2026-12-18): la
+   estela del mapa en vivo y la polilínea de «Ver ruta» se pintan igual en
+   todo el tablero, sin distinguir por tipo de tramo. */
+const COLOR_RECORRIDO = "#7b1fa2";
 const NOMBRE_TRAMO = t => t.tipo_tramo === "SERVICIO" ? (t.es_regreso ? "Servicio de regreso" : "Servicio de ida") : ("Desplazamiento " + t.origen_tipo + " → " + t.destino_tipo);
 async function puntosDeTramo(tramoId){
   let todos = [], off = 0;
@@ -725,7 +926,7 @@ async function verRuta(servicioId){
       const latlngs = pts.map(p=>[Number(p.lat), Number(p.lng)]);
       for(const ll of latlngs) todos.push(ll);
       if(latlngs.length){ if(!primero) primero = latlngs[0]; ultimo = latlngs[latlngs.length-1]; }
-      const color = COLOR_TRAMO(t);
+      const color = COLOR_RECORRIDO;   // el recorrido va en morado en todo el tablero
       if(latlngs.length > 1) L.polyline(latlngs, {color, weight:4, opacity:.85}).addTo(capaRuta);
       const excesos = pts.filter(p=>Number(p.velocidad) > lim);
       for(const p of excesos){
@@ -932,6 +1133,7 @@ async function cargarMapaVivo(){
       const sin = (Date.now() - new Date(ultimo.fecha_hora).getTime()) > 5 * 60 * 1000;
       unidades.push({t, s, pts, ultimo, sin});
     }
+    detectarSinSenalVoz(unidades);
     await asegurarLeaflet();
     if(!mapaVivo){
       mapaVivo = L.map("mapa-vivo").setView([19.0413, -98.2062], 11);   // Puebla
@@ -949,7 +1151,7 @@ async function cargarMapaVivo(){
       let capa = vivoCapas[u.t.id];
       if(!capa){
         capa = {
-          linea: L.polyline(latlngs, {color: COLOR_TRAMO(u.t), weight:4, opacity:.85}).addTo(mapaVivo),
+          linea: L.polyline(latlngs, {color: COLOR_RECORRIDO, weight:4, opacity:.85}).addTo(mapaVivo),
           marca: L.marker(ll, {icon: iconoVivo(corto, rumbo, u.sin)}).addTo(mapaVivo),
           nomina: u.t.nomina
         };
@@ -958,7 +1160,7 @@ async function cargarMapaVivo(){
         vivoCapas[u.t.id] = capa;
       }else{
         capa.linea.setLatLngs(latlngs);
-        capa.linea.setStyle({color: COLOR_TRAMO(u.t)});
+        capa.linea.setStyle({color: COLOR_RECORRIDO});
         capa.marca.setLatLng(ll);
         capa.marca.setIcon(iconoVivo(corto, rumbo, u.sin));
       }
@@ -1112,6 +1314,8 @@ async function descargarServicios(){
 $("btn-login").onclick = login;
 $("btn-ver").onclick = cargar;
 $("btn-alerta").onclick = enviarAlerta;
+$("btn-grabar").onclick = toggleGrabar;
+$("btn-descartar-audio").onclick = ()=>descartarAudio(false);
 $("btn-cerrar-ruta").onclick = cerrarRuta;
 $("btn-descargar").onclick = descargarServicios;
 $("btn-historico").onclick = verHistorico;
