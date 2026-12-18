@@ -1799,10 +1799,19 @@ function rueda(x, cx, cy){
   x.fillStyle = "#22303c"; x.beginPath(); x.arc(cx, cy, 27, 0, Math.PI*2); x.fill();
   x.fillStyle = "#9fb2c1"; x.beginPath(); x.arc(cx, cy, 11, 0, Math.PI*2); x.fill();
 }
+let logoSticker = null;
 async function dibujarVehiculo(x, tipo, vx, vy, logo, eco){
-  // Vehículo REAL (autobús o camioneta, assets junto a la app) con el
-  // logo SETTEPI ya en el costado; el económico se pinta al momento.
-  // Si el asset no carga, cae al dibujo de respaldo.
+  // Vehículo REAL (autobús o camioneta, assets junto a la app); el
+  // económico se pinta al momento. Si el asset no carga, cae al dibujo
+  // de respaldo.
+  // REGLA de Hector (2026-12-18): las letras «settepi» del costado van
+  // SIEMPRE en AZUL corporativo, en las tres plantillas (Oro/Plata/
+  // Bronce) — las plantillas se diferencian por fondo, marco, medalla
+  // y título, NUNCA por el color de las letras del vehículo. Ojo: en
+  // las fotos reales el rótulo pintado es casi transparente (alfa ~0),
+  // así que sin esto tomaba el color del fondo de cada plantilla; por
+  // eso encima se pega el logo oficial con fondo transparente
+  // (settepi-logo-transparente.png) en la posición medida del rótulo.
   try{
     const esVan = tipo === "CAMIONETA";
     const img = await cargarImg(esVan ? "camioneta-real.png" : "autobus-real.png");
@@ -1810,6 +1819,13 @@ async function dibujarVehiculo(x, tipo, vx, vy, logo, eco){
     x.fillStyle = "rgba(0,0,0,.25)";
     x.beginPath(); x.ellipse(540, 1068, 380, 13, 0, 0, Math.PI*2); x.fill();
     x.drawImage(img, ox, oy, w, h);
+    try{
+      if(!logoSticker) logoSticker = await cargarImg("settepi-logo-transparente.png");
+      // Posición del rótulo en la foto, en fracciones del rectángulo
+      // del vehículo (medida sobre cada asset, 2026-12-18)
+      const p = esVan ? [0.3611, 0.3110, 0.2847, 0.3923] : [0.4444, 0.3714, 0.2292, 0.3606];
+      x.drawImage(logoSticker, ox + p[0] * w, oy + p[1] * h, p[2] * w, p[3] * h);
+    }catch(e){}
     if(eco){
       x.fillStyle = "#0B3D91"; x.font = "900 32px system-ui, sans-serif"; x.textAlign = "center";
       x.fillText("ECO " + eco, ox + w * (esVan ? 0.235 : 0.366), oy + h * (esVan ? 0.56 : 0.54) + 11);

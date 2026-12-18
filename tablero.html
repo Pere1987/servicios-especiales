@@ -64,7 +64,11 @@
   .vivo-flecha{width:96px;text-align:center;line-height:1.1}
   .vivo-flecha .arr{display:block;margin:0 auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
   .vivo-flecha .nom{display:inline-block;margin-top:1px;background:#1a73e8;color:#fff;font-size:12.5px;font-weight:bold;padding:2px 9px;border-radius:4px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35);max-width:96px;overflow:hidden;text-overflow:ellipsis}
-  .vivo-sin{opacity:.45;filter:grayscale(.85)}
+  /* Sin señal (>5 min sin GPS): la flecha y la etiqueta se quedan en AZUL
+     FUERTE siempre (corrección de Hector, 2026-12-18: «de color azul
+     fuerte»); el aviso va en una insignia chica bajo la etiqueta, sin
+     atenuar ni desaturar el marcador. */
+  .vivo-flecha .sin-badge{display:inline-block;margin-top:2px;background:#fff;color:#b3261e;border:1.5px dashed #b3261e;border-radius:8px;font-size:10px;font-weight:bold;padding:1px 6px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)}
   .vivo-item{border-left:6px solid var(--azul2);background:#eef4fa;border-radius:8px;padding:8px 12px;margin-top:8px;font-size:13.5px;cursor:pointer}
   .vivo-item.sin{border-left-color:#9aa7b1;background:#f1f3f5;color:var(--gris)}
   /* Panel del operador sobre el mapa (como la referencia de Hector):
@@ -760,7 +764,9 @@ function cerrarRuta(){ $("card-ruta").classList.add("oculto"); }
    así el marcador se mueve y la estela crece SIN tocar el centro/zoom que
    el admin haya dejado (solo se encuadra solo la primera vez que hay
    unidades, o con el botón «Centrar en las unidades»).
-   Sin señal: último punto con más de 5 min → marcador atenuado y aviso
+   Sin señal: último punto con más de 5 min → el marcador se queda en
+   AZUL FUERTE con la insignia «⚠ sin señal» bajo la etiqueta (corrección
+   de Hector, 2026-12-18: nada de flecha blanca/gris) y aviso
    «sin señal hace X min» en la lista bajo el mapa.
    DISEÑO 2026-12-18 (captura de Hector): el marcador es una FLECHA azul
    tipo navegación que apunta al rumbo de la estela, con ETIQUETA azul con
@@ -782,9 +788,11 @@ function haceCuanto(ts){
    calcula de la estela (del punto previo útil, a ≥15 m, al último punto);
    sin dos puntos útiles, la flecha queda fija hacia arriba (0°). */
 function iconoVivo(nombre, rumbo, sin){
+  // Flecha y etiqueta SIEMPRE en azul fuerte #1a73e8 (también sin señal:
+  // corrección de Hector, 2026-12-18). Sin señal solo agrega la insignia.
   return L.divIcon({className:"vivo-marca",
-    html:`<div class="vivo-flecha${sin ? " vivo-sin" : ""}"><svg class="arr" width="36" height="36" viewBox="0 0 24 24" style="transform:rotate(${rumbo}deg);transform-origin:center"><path d="M12 2.5 L20.5 21 L12 17.2 L3.5 21 Z" fill="#1a73e8" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="nom">${esc(nombre)}</span></div>`,
-    iconSize:[96,58], iconAnchor:[48,18]});
+    html:`<div class="vivo-flecha"><svg class="arr" width="36" height="36" viewBox="0 0 24 24" style="transform:rotate(${rumbo}deg);transform-origin:center"><path d="M12 2.5 L20.5 21 L12 17.2 L3.5 21 Z" fill="#1a73e8" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="nom">${esc(nombre)}</span>${sin ? `<br><span class="sin-badge">⚠ sin señal</span>` : ""}</div>`,
+    iconSize: sin ? [96,78] : [96,58], iconAnchor:[48,18]});
 }
 /* El nombre en la base viene «PATERNO MATERNO NOMBRES»: el primer nombre
    es la primera palabra DESPUÉS de los dos apellidos (se reusa la misma
