@@ -47,6 +47,11 @@
   .tramo-res li{margin:3px 0}
   /* Panel en vivo de excesos */
   .exc-item{border-left:6px solid var(--rojo);background:#fdf1f0;border-radius:8px;padding:11px 14px;margin-top:12px;font-size:13.5px}
+  /* Ingresos a la app: banner de alerta (verde SETTEPI) + lista del día */
+  #ingreso-banner{background:linear-gradient(120deg,#1e7d32,#2e9e44);color:#fff;border:2px solid var(--amarillo);border-radius:12px;padding:14px 18px;margin-bottom:18px;font-size:16.5px;font-weight:bold;box-shadow:0 4px 16px rgba(30,125,50,.35)}
+  #ingreso-banner.oculto{display:none}
+  #ingreso-banner button{background:var(--amarillo);color:var(--azul);padding:6px 12px;font-size:13px;float:right;margin-left:10px}
+  .ing-item{border-left:6px solid var(--ok);background:#f1f8f2;border-radius:8px;padding:8px 12px;margin-top:8px;font-size:13.5px}
   /* Operador del Mes en el tablero */
   .mes-flex{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
   .mes-flex img{width:140px;height:140px;object-fit:cover;border-radius:50%;border:4px solid var(--amarillo)}
@@ -73,6 +78,12 @@
 
   <section id="vista-tablero" class="oculto">
     <div id="emergencias"></div>
+    <div id="ingreso-banner" class="oculto"></div>
+    <div class="card">
+      <h3 style="margin-top:0">🟢 Ingresos a la app <button id="btn-sonido" onclick="toggleSonidoIngreso()" style="float:right;padding:7px 14px;font-size:13.5px">🔔 Sonido: Sí</button></h3>
+      <p class="mini" id="ingresos-resumen" style="margin:0">—</p>
+      <div id="ingresos"><p class="mini">—</p></div>
+    </div>
     <div class="card oculto" id="card-premios">
       <h3 style="margin-top:0">🎁 Premios por estrellas</h3>
       <div id="premios"><p class="mini">—</p></div>
@@ -262,7 +273,85 @@ async function entregarPremio(i){
     cargar();
   }catch(e){ alert("No se pudo registrar la entrega del premio."); }
 }
+/* ---------- ingresos a la app (bitácora `ingresos`, llega con ingresos.sql) ----------
+   Cada login explícito del operador (nómina + apellido) deja una fila en
+   `ingresos`; la restauración de sesión NO registra. El panel lista los de
+   HOY y, cuando entra uno NUEVO ya con el tablero abierto, avisa con banner
+   + sonido. Línea base: al cargar el tablero se marca el ingreso más
+   reciente de hoy y solo alertan los posteriores (los previos se listan
+   en silencio). Se refresca con el cargar() de cada 30 s. */
+let ingresoMarca = null, ingresoBaseLista = false;
+let sonidoIngreso = true, audioIngreso = null, bannerIngresoTimer = null;
+async function cargarIngresos(){
+  try{
+    const hoy = hoyMX();
+    const desde = hoy + "T06:00:00.000Z";   // 00:00 hora MX (UTC-6)
+    const hasta = new Date(new Date(desde).getTime() + 86400000).toISOString();
+    const rows = await sb(`ingresos?creado_en=gte.${desde}&creado_en=lt.${hasta}&order=creado_en.desc&limit=200&select=id,operador_nomina,nombre,creado_en`) || [];
+    const distintos = new Set(rows.map(r=>r.operador_nomina)).size;
+    $("ingresos-resumen").textContent = rows.length
+      ? `Hoy han entrado ${distintos} operador(es) · ${rows.length} ingreso(s)`
+      : "Hoy aún no entra ningún operador.";
+    $("ingresos").innerHTML = rows.length
+      ? rows.slice(0,30).map(r=>`<div class="ing-item">🟢 <strong>${esc(r.nombre || r.operador_nomina)}</strong> · Nómina ${esc(r.operador_nomina)} · ${horaMX(r.creado_en)}</div>`).join("")
+        + (rows.length > 30 ? `<p class="mini">… y ${rows.length-30} ingreso(s) más de hoy.</p>` : "")
+      : '<p class="mini">Sin ingresos registrados hoy.</p>';
+    const maxTs = rows.length ? rows[0].creado_en : null;
+    if(!ingresoBaseLista){
+      ingresoBaseLista = true; ingresoMarca = maxTs;   // línea base: lo que ya había NO suena
+    }else if(maxTs && (!ingresoMarca || maxTs > ingresoMarca)){
+      const nuevos = rows.filter(r=>!ingresoMarca || r.creado_en > ingresoMarca);
+      ingresoMarca = maxTs;
+      if(nuevos.length){
+        const n = nuevos[0];
+        mostrarBannerIngreso(`🟢 Entró ${n.nombre || n.operador_nomina} · ${horaMX(n.creado_en)}` + (nuevos.length > 1 ? ` (y ${nuevos.length-1} ingreso(s) más)` : ""));
+        beepIngreso();
+      }
+    }
+  }catch(e){
+    $("ingresos-resumen").textContent = "—";
+    $("ingresos").innerHTML = '<p class="mini">Ingresos aún no activos (¿ya se aplicó ingresos.sql?).</p>';
+  }
+}
+function mostrarBannerIngreso(txt){
+  const b = $("ingreso-banner");
+  b.innerHTML = `<button onclick="cerrarBannerIngreso()">✕ Cerrar</button><span>${esc(txt)}</span>`;
+  b.classList.remove("oculto");
+  if(bannerIngresoTimer) clearTimeout(bannerIngresoTimer);
+  bannerIngresoTimer = setTimeout(cerrarBannerIngreso, 15000);
+}
+function cerrarBannerIngreso(){
+  $("ingreso-banner").classList.add("oculto");
+  if(bannerIngresoTimer){ clearTimeout(bannerIngresoTimer); bannerIngresoTimer = null; }
+}
+/* Beep suave WebAudio (dos tonos, sin archivos). El navegador solo deja
+   sonar tras una interacción previa (el login del admin ya lo es); si el
+   audio queda bloqueado, se ve el banner y nada truena. */
+function beepIngreso(){
+  if(!sonidoIngreso) return;
+  try{
+    audioIngreso = audioIngreso || new (window.AudioContext || window.webkitAudioContext)();
+    if(audioIngreso.state === "suspended") audioIngreso.resume();
+    const t0 = audioIngreso.currentTime + 0.01;
+    [880, 1175].forEach((f, i)=>{
+      const o = audioIngreso.createOscillator(), g = audioIngreso.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      const ini = t0 + i * 0.22;
+      g.gain.setValueAtTime(0.0001, ini);
+      g.gain.exponentialRampToValueAtTime(0.12, ini + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, ini + 0.2);
+      o.connect(g); g.connect(audioIngreso.destination);
+      o.start(ini); o.stop(ini + 0.22);
+    });
+  }catch(e){ /* audio bloqueado: queda el banner */ }
+}
+function toggleSonidoIngreso(){
+  sonidoIngreso = !sonidoIngreso;
+  $("btn-sonido").textContent = sonidoIngreso ? "🔔 Sonido: Sí" : "🔕 Sonido: No";
+  if(sonidoIngreso) beepIngreso();   // de paso desbloquea el audio con el toque
+}
 async function cargar(){
+  cargarIngresos();   // panel y alertas de ingresos (corre en cada refresco de 30 s)
   const fecha = $("in-fecha").value || hoyMX();
   // Emergencias sin atender: banner fijo arriba (paleta SETTEPI)
   try{

@@ -272,6 +272,39 @@
   @keyframes trazo{to{stroke-dashoffset:0}}
   .listo-tit{font-size:26px;font-weight:900;color:var(--ok-osc);margin:10px 0 2px}
   .listo-sub{font-size:16px;color:#10222f;margin:0;line-height:1.45}
+
+  /* ---------- AYUDA: chatbot paso a paso (Hector, 2026-12-17 ~21:11) ----------
+     Asistente 100% local (sin internet ni servidores): botón flotante
+     «❓ Ayuda» tras el login (arriba del 🆘, sin taparlo) y panel de chat
+     a pantalla completa con preguntas frecuentes en chips, respuestas
+     con pasos cortos usando los nombres exactos de los botones de la
+     app, modo guiado paso a paso y texto libre por palabras clave.
+     Capas: botón z-60 y panel z-70 — quedan DEBAJO de la pantalla de
+     velocidad (80), del banner de exceso (90), del «¡Listo!» (96) y de
+     la alerta de Monitoreo (100): esas pantallas siguen mandando. */
+  #btn-ayuda{position:fixed;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:60;width:auto;margin:0;padding:13px 18px;font-size:16.5px;border-radius:999px;background:linear-gradient(180deg,var(--azul2),var(--azul));color:#fff;border:2px solid var(--amarillo);box-shadow:0 6px 16px rgba(11,61,145,.35)}
+  #ayuda-overlay{position:fixed;inset:0;z-index:70;background:#e9eff6;display:flex;flex-direction:column}
+  #ayuda-overlay.oculto{display:none}
+  .ayuda-cab{background:linear-gradient(90deg,var(--azul) 0%,var(--azul2) 70%,var(--azul3) 100%);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;border-bottom:3px solid var(--amarillo)}
+  .ayuda-tit{font-size:18px;font-weight:900;flex:1;line-height:1.25}
+  #btn-ayuda-cerrar{width:auto;margin:0;padding:10px 14px;font-size:15px;background:var(--amarillo);color:#231a00;border-radius:12px;box-shadow:none}
+  #ayuda-msgs{flex:1;overflow-y:auto;padding:16px 12px 8px;display:flex;flex-direction:column;gap:10px}
+  .ayuda-msg{max-width:88%;padding:12px 14px;border-radius:16px;font-size:16px;line-height:1.5;animation:entra .3s ease both;word-break:break-word}
+  .ayuda-msg.bot{background:#fff;border:1px solid #dbe5ee;border-bottom-left-radius:4px;align-self:flex-start;box-shadow:var(--sombra)}
+  .ayuda-msg.yo{background:linear-gradient(180deg,var(--azul2),var(--azul));color:#fff;border-bottom-right-radius:4px;align-self:flex-end}
+  .ayuda-paso{display:flex;gap:9px;margin-top:8px}
+  .ayuda-num{flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:var(--azul);color:#fff;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .ayuda-acciones{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .ayuda-acciones button{width:100%;margin:0;padding:13px 12px;font-size:16px;border-radius:12px;box-shadow:none}
+  .ayuda-guia{background:linear-gradient(180deg,#ffd54f,var(--amarillo));color:#231a00}
+  .ayuda-hacer{background:linear-gradient(180deg,var(--azul2),var(--azul));color:#fff}
+  .ayuda-salir{background:#e7eef4;color:var(--azul)}
+  a.ayuda-wa{display:block;text-align:center;background:#1faa55;color:#fff;font-weight:800;font-size:16px;padding:13px 12px;border-radius:12px;text-decoration:none;margin-top:12px}
+  #ayuda-chips{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;background:#dde7f1;border-top:1px solid #c3d2de;max-height:32vh;overflow-y:auto}
+  #ayuda-chips button{width:auto;flex:1 1 46%;margin:0;padding:11px 9px;font-size:14.5px;font-weight:700;background:#fff;color:var(--azul);border:2px solid var(--azul);border-radius:999px;box-shadow:none;line-height:1.3}
+  .ayuda-entrada{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #c3d2de}
+  #ayuda-in{flex:1;margin:0;padding:13px 12px;font-size:16px}
+  #btn-ayuda-enviar{width:auto;margin:0;padding:13px 20px;font-size:16.5px;background:linear-gradient(180deg,#ffd54f,var(--amarillo));color:#231a00;border-radius:14px}
 </style>
 </head>
 <body>
@@ -361,6 +394,7 @@
       <div id="lista-hist"></div>
     </div>
 
+    <button id="btn-ayuda" type="button">❓ Ayuda</button>
     <button id="btn-sos" type="button">🆘 EMERGENCIA</button>
   </section>
 </main>
@@ -400,6 +434,21 @@
     <svg class="listo-check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
     <p class="listo-tit" id="listo-tit">¡Listo!</p>
     <p class="listo-sub" id="listo-sub"></p>
+  </div>
+</div>
+
+<!-- AYUDA: chatbot paso a paso (100% local en el teléfono, sin internet;
+     z-70: la pantalla de velocidad, el exceso y las alertas van ENCIMA) -->
+<div id="ayuda-overlay" class="oculto">
+  <div class="ayuda-cab">
+    <span class="ayuda-tit">Ayuda · Te guío paso a paso</span>
+    <button id="btn-ayuda-cerrar" type="button">✖ Cerrar</button>
+  </div>
+  <div id="ayuda-msgs"></div>
+  <div id="ayuda-chips"></div>
+  <div class="ayuda-entrada">
+    <input id="ayuda-in" type="text" placeholder="Escribe tu duda…" autocomplete="off">
+    <button id="btn-ayuda-enviar" type="button">Enviar</button>
   </div>
 </div>
 
@@ -578,9 +627,19 @@ async function login(){
     if(!apellidoCoincide(op, ap)){ $("login-msg").textContent = "Ese apellido no coincide con tu nómina. Escribe tu apellido paterno o materno."; return; }
     yo = {nomina: op.nomina, nombre: op.nombre};
     localStorage.setItem("se_sesion", JSON.stringify(yo));
+    registrarIngreso();
     entrar();
   }catch(e){ $("login-msg").textContent = "No se pudo verificar. Revisa tu conexión e inténtalo de nuevo."; }
   finally{ btnL.disabled = false; }
+}
+/* Registro del ingreso en la bitácora `ingresos`: SOLO lo llama el login
+   explícito del formulario (arriba). La restauración de sesión entra por
+   entrar() sin pasar por login(), así que NO registra: reabrir la app no
+   es un ingreso nuevo. El tablero avisa a Hector (banner + sonido) cuando
+   entra un operador. Falla silenciosa: si la tabla aún no existe (falta
+   ingresos.sql) o no hay red, la entrada sigue normal, sin bloquear. */
+function registrarIngreso(){
+  try{ sb("ingresos", {method:"POST", body:{operador_nomina: yo.nomina, nombre: yo.nombre}}).catch(()=>{}); }catch(e){}
 }
 function entrar(){
   $("vista-login").classList.add("oculto");
@@ -1922,6 +1981,233 @@ async function registrarEmergencia(){
   }
 }
 
+/* ---------- AYUDA: chatbot paso a paso (Hector, 2026-12-17 ~21:11) ----------
+   Asistente de ayuda DENTRO de la app del operador: 100% local en el
+   teléfono (sin APIs externas, sin claves; funciona sin internet con la
+   PWA). Preguntas frecuentes en CHIPS (un toque = respuesta inmediata),
+   respuestas con pasos cortos usando los NOMBRES EXACTOS de los botones
+   actuales de la app, MODO GUIADO paso a paso (una instrucción a la vez)
+   y texto libre con coincidencia por palabras clave sin mayúsculas ni
+   acentos (reusa normTxt). La conversación vive en el DOM mientras la
+   app esté abierta. Nunca inventa pasos que no existan en la app. */
+const AYUDA_MONITOREO_WA = "https://wa.me/5215569635481";   // Monitoreo (el mismo del 🆘)
+const AYUDA_TEMAS = [
+  { id:"emergencia", chip:"¿Qué hago si tengo una emergencia?", wa:true,
+    claves:["EMERGENCIA","SOS","ACCIDENTE","CHOQUE","CHOCAR","PELIGRO","DESCOMPUS","PONCH","URGENCIA","URGENTE","HERIDO","AUXILIO"],
+    pasos:[
+      "Toca el botón rojo «🆘 EMERGENCIA» que está abajo de la app.",
+      "La app te pregunta «¿Confirmas la emergencia?»: toca el botón OTRA VEZ para enviarla.",
+      "Tu emergencia llega a Monitoreo con tu ubicación de ese momento.",
+      "Si no se pudo enviar, avisa a Monitoreo por WhatsApp con el botón verde de abajo."
+    ] },
+  { id:"confirmar", chip:"¿Cómo confirmo mi servicio?",
+    claves:["CONFIRM","REGISTRAR ENTRADA"],
+    pasos:[
+      "Busca la tarjeta de tu servicio: dice el folio y el nombre del cliente.",
+      "Toca el botón azul «Confirmar entrada».",
+      "Sale la pantalla «¡Listo!» con la palomita: tu entrada ya quedó registrada.",
+      "Tu salida se registra al final de todo, con el botón «Servicio especial terminado»."
+    ],
+    guia:[
+      "Busca la tarjeta de tu servicio de hoy: arriba dice el folio y el nombre del cliente.",
+      "Toca el botón azul «Confirmar entrada» de esa tarjeta.",
+      "Espera la pantalla «¡Listo!» con la palomita verde: tu entrada ya quedó registrada."
+    ] },
+  { id:"punto", chip:"¿Qué toco cuando llego al punto?",
+    claves:["LLEGUE AL PUNTO","LLEGAR AL PUNTO","YA LLEGUE","LLEGUE","ARRIB","EN EL PUNTO"],
+    pasos:[
+      "Al llegar al punto del especial, en la pantalla de velocidad toca el botón grande de abajo: «Llegué al punto del especial».",
+      "Sale la pantalla «¡Listo!»: tu llegada ya quedó registrada.",
+      "Después, en la tarjeta de tu servicio, toca «Iniciar servicio del especial» para empezar con los usuarios."
+    ] },
+  { id:"regreso", chip:"¿Cómo es el regreso?",
+    claves:["REGRESO","REGRESAR","RETORN","IR POR EL ESPECIAL","SALIDA DEL ESPECIAL","INICIO EL REGRESO","TERMINO EL REGRESO"],
+    pasos:[
+      "Al terminar en el destino, en la tarjeta de tu servicio elige: «Salida del especial» si ya estás en el punto, o «Ir por el especial» si tienes que ir por los usuarios.",
+      "Si fuiste por ellos, al llegar toca «Llegué al punto del especial» en la pantalla de velocidad.",
+      "Toca «Inicio el regreso».",
+      "Al terminar el recorrido, en la pantalla de velocidad toca «Termino el regreso».",
+      "Después elige «Desplazamiento a mi casa» o «Desplazamiento al punto».",
+      "Al llegar, toca «Servicio especial terminado»: con eso se cierra tu servicio."
+    ],
+    guia:[
+      "En la tarjeta de tu servicio toca «Salida del especial» si ya estás en el punto, o «Ir por el especial» si tienes que ir por los usuarios.",
+      "Si fuiste por los usuarios, al llegar toca «Llegué al punto del especial» en la pantalla de velocidad.",
+      "Toca «Inicio el regreso» en la tarjeta de tu servicio.",
+      "Al terminar el recorrido, toca «Termino el regreso» en la pantalla de velocidad.",
+      "Elige «Desplazamiento a mi casa» o «Desplazamiento al punto».",
+      "Al llegar, toca «Servicio especial terminado»: tu servicio queda cerrado."
+    ] },
+  { id:"iniciar", chip:"¿Cómo inicio mi recorrido?",
+    claves:["INICIO MI RECORRIDO","INICIAR","EMPEZAR","COMENZAR","ARRANCAR","COMO SALGO","INICIAR SERVICIO"],
+    pasos:[
+      "En la tarjeta de tu servicio toca «Iniciar desplazamiento» para salir de tu casa hacia el punto del especial.",
+      "Se abre la pantalla de velocidad: desde ahí ya se cuentan tus kilómetros.",
+      "Deja la app abierta y la pantalla encendida: si la cierras o la bloqueas, el GPS se corta.",
+      "Si ya estás en el punto del especial, toca directo «Iniciar servicio del especial»."
+    ],
+    guia:[
+      "En la tarjeta de tu servicio toca «Iniciar desplazamiento».",
+      "Se abre la pantalla de velocidad: deja la app abierta y la pantalla encendida, sin bloquearla.",
+      "Ya vas en camino y tus kilómetros se cuentan solos. Al llegar al punto, toca «Llegué al punto del especial» en la pantalla de velocidad."
+    ] },
+  { id:"desplazamiento", chip:"¿Cómo hago un desplazamiento (casa/planta)?",
+    claves:["DESPLAZAMIENTO","MOVERME","TRASLAD","IR A LA PLANTA","IR A MI CASA","A LA PLANTA","TERMINO DE RUTA"],
+    pasos:[
+      "Baja hasta la tarjeta «Nuevo desplazamiento».",
+      "En «¿Desde dónde sales?» toca un botón: 🏠 Casa, 📍 Término de ruta, 🏭 Planta, 🔄 Mi servicio (ruta regular) o 🛣️ Servicio especial.",
+      "En «¿A dónde vas?» toca el botón del lugar a donde vas (el lugar de donde sales ya no aparece).",
+      "Si el desplazamiento es de un servicio especial, en «¿De qué servicio especial es?» toca su folio, o «🚫 Ninguno».",
+      "Toca «Iniciar desplazamiento»: se abre la pantalla de velocidad y se cuentan tus kilómetros."
+    ],
+    guia:[
+      "Baja hasta la tarjeta «Nuevo desplazamiento».",
+      "En «¿Desde dónde sales?» toca el botón del lugar donde estás.",
+      "En «¿A dónde vas?» toca el botón del lugar a donde vas.",
+      "Si es de un servicio especial, toca su folio en «¿De qué servicio especial es?»; si no, toca «🚫 Ninguno».",
+      "Toca «Iniciar desplazamiento»: se abre la pantalla de velocidad y ya se cuentan tus kilómetros."
+    ] },
+  { id:"no-veo", chip:"No veo mi servicio de hoy", wa:true,
+    claves:["NO VEO","NO ME SALE","NO SALE","NO APARECE","NO TENGO SERVICIO","NO HAY SERVICIO","NO ESTA MI","FALTA MI SERVICIO","SIN SERVICIO"],
+    pasos:[
+      "Revisa que arriba esté elegido el botón «Hoy»: con el calendario puedes estar viendo otro día, y eso es solo consulta.",
+      "Si hoy no tienes servicio, la app dice «Hoy no tienes servicios especiales asignados»: es normal; cuando te asignen uno, aparecerá solo.",
+      "Si sabes que sí tienes servicio y no sale, cierra la app y vuelve a entrar.",
+      "Si sigue sin salir, avísale a Monitoreo con el botón verde de abajo."
+    ] },
+  { id:"gps", chip:"¿Por qué se corta mi recorrido/GPS?",
+    claves:["GPS","SE CORTA","SE CORTO","SE DETIENE","SE DETUVO","NO CUENTA","UBICACION","RECORRIDO SE"],
+    pasos:[
+      "El recorrido solo se registra con la app ABIERTA y la pantalla ENCENDIDA.",
+      "Si bloqueas la pantalla o cierras la app, el GPS se corta y ese tramo queda con huecos.",
+      "Mientras manejes, deja la app abierta en la pantalla de velocidad.",
+      "Si se cortó, vuelve a abrir la app: tu tramo abierto se reanuda solo."
+    ] },
+  { id:"manana", chip:"¿Cómo veo mis servicios de mañana?",
+    claves:["MANANA","OTRO DIA","CALENDARIO","PROXIMO","SEMANA","FECHA"],
+    pasos:[
+      "Arriba de «Mis servicios», toca el botón «Mañana».",
+      "Ahí ves tus servicios de mañana; para otro día, elige la fecha en el calendario.",
+      "Esos días son SOLO CONSULTA: se ven, pero los botones para trabajar solo salen el mero día.",
+      "Para trabajar, toca el botón «Hoy»."
+    ] },
+  { id:"trivia", chip:"¿Qué es la trivia diaria?",
+    claves:["TRIVIA","RETO","SEGURIDAD VIAL"],
+    pasos:[
+      "Al entrar a la app sale la tarjeta «🧠 Reto de seguridad vial» con 3 preguntas de manejo seguro.",
+      "Toca la respuesta que creas correcta: al momento te dice si acertaste y por qué.",
+      "Cada acierto vale +10 puntos y 1 estrella ⭐.",
+      "Si no tienes tiempo, toca «Ahora no»: no pasa nada, pero ese día ya no vuelve a salir."
+    ] },
+  { id:"estrellas", chip:"¿Cómo gano estrellas y puntos?",
+    claves:["ESTRELLA","PREMIO","GANAR PUNTOS","NIVEL","CICLO","CALIFICACION","PUNTOS"],
+    pasos:[
+      "Acertando la trivia diaria: 1 estrella y +10 puntos por acierto.",
+      "Si aciertas las 3 preguntas de la trivia, ganas 1 estrella extra: 4 en total ese día.",
+      "Confirmando tu servicio ANTES de tu hora programada: 1 estrella y puntos extra.",
+      "Tus estrellas NO se borran: se acumulan de por vida. A las 100 estrellas hay premio 🎁.",
+      "Tu nivel (Bronce, Plata u Oro) está en la tarjeta «🏆 Mi ciclo»."
+    ] },
+  { id:"login", chip:"¿Cómo entro a la app (login)?",
+    claves:["ENTRAR A LA APP","COMO ENTRO","LOGIN","CONTRASENA","APELLIDO","NOMINA","NO PUEDO ENTRAR","SESION"],
+    pasos:[
+      "Escribe tu número de nómina.",
+      "Escribe UN apellido: el paterno o el materno.",
+      "Toca el botón «Entrar». Las mayúsculas y los acentos no importan.",
+      "Tu sesión se recuerda en este teléfono: la próxima vez entras directo."
+    ] }
+];
+let ayudaSaludo = false;   // el saludo y los chips se pintan una sola vez
+let ayudaGuia = null;      // {tema, idx} del modo guiado en curso
+function ayudaScroll(){ const m = $("ayuda-msgs"); if(m) m.scrollTop = m.scrollHeight; }
+function ayudaMsgYo(texto){
+  const d = document.createElement("div");
+  d.className = "ayuda-msg yo";
+  d.textContent = texto;   // lo que escribe el operador va como texto, nunca HTML
+  $("ayuda-msgs").appendChild(d); ayudaScroll();
+}
+function ayudaMsgBot(html){
+  const d = document.createElement("div");
+  d.className = "ayuda-msg bot";
+  d.innerHTML = html;
+  $("ayuda-msgs").appendChild(d); ayudaScroll();
+  return d;
+}
+function ayudaResponder(tema){
+  let html = tema.pasos.map((p,i)=>`<div class="ayuda-paso"><span class="ayuda-num">${i+1}</span><span>${p}</span></div>`).join("");
+  if(tema.guia) html += `<div class="ayuda-acciones"><button type="button" class="ayuda-guia" onclick="ayudaIniciarGuia('${tema.id}')">▶️ Guíame paso a paso</button></div>`;
+  if(tema.wa) html += `<a class="ayuda-wa" href="${AYUDA_MONITOREO_WA}" target="_blank" rel="noopener">💬 Avisar a Monitoreo por WhatsApp</a>`;
+  ayudaMsgBot(html);
+}
+function ayudaSinRespuesta(){
+  ayudaMsgBot(`Eso todavía no lo sé. 😅 Puedes volver a tocar una de las preguntas de abajo, o si es algo de tu servicio, avísale a Monitoreo:<a class="ayuda-wa" href="${AYUDA_MONITOREO_WA}" target="_blank" rel="noopener">💬 Avisar a Monitoreo por WhatsApp</a>`);
+}
+function ayudaTemaPorTexto(texto){
+  const t = normTxt(texto);   // sin mayúsculas ni acentos (Ñ = N)
+  if(!t) return null;
+  for(const tema of AYUDA_TEMAS){
+    for(const c of tema.claves){ if(t.includes(c)) return tema; }
+  }
+  return null;
+}
+function ayudaPreguntar(texto, temaId){
+  ayudaGuia = null;   // una pregunta nueva cancela la guía en curso
+  ayudaMsgYo(texto);
+  const tema = temaId ? AYUDA_TEMAS.find(x=>x.id===temaId) : ayudaTemaPorTexto(texto);
+  if(tema) ayudaResponder(tema); else ayudaSinRespuesta();
+}
+function ayudaEnviarTexto(){
+  const inp = $("ayuda-in");
+  const t = inp.value.trim();
+  if(!t) return;
+  inp.value = "";
+  ayudaPreguntar(t, null);
+}
+/* --- MODO GUIADO: UNA instrucción a la vez; «Ya lo hice ✔» avanza --- */
+function ayudaIniciarGuia(id){
+  const tema = AYUDA_TEMAS.find(x=>x.id===id);
+  if(!tema || !tema.guia) return;
+  ayudaGuia = {tema, idx:0};
+  ayudaMsgBot("Vamos paso a paso 👇 Haz lo que te digo y toca «Ya lo hice ✔».");
+  ayudaPasoGuia();
+}
+function ayudaPasoGuia(){
+  const g = ayudaGuia; if(!g) return;
+  ayudaMsgBot(`<strong>Paso ${g.idx+1} de ${g.tema.guia.length}:</strong><br>${g.tema.guia[g.idx]}
+    <div class="ayuda-acciones">
+      <button type="button" class="ayuda-guia" onclick="ayudaGuiaSiguiente()">Ya lo hice ✔</button>
+      <button type="button" class="ayuda-hacer" onclick="cerrarAyuda()">Cerrar la ayuda y hacerlo</button>
+      <button type="button" class="ayuda-salir" onclick="ayudaSalirGuia()">Salir de la guía</button>
+    </div>`);
+}
+function ayudaGuiaSiguiente(){
+  const g = ayudaGuia; if(!g) return;
+  g.idx++;
+  if(g.idx >= g.tema.guia.length){
+    ayudaGuia = null;
+    ayudaMsgBot("🎉 <strong>¡Listo! Ya quedó.</strong> ✅ Si necesitas otra cosa, toca una de las preguntas de abajo.");
+    return;
+  }
+  ayudaPasoGuia();
+}
+function ayudaSalirGuia(){
+  ayudaGuia = null;
+  ayudaMsgBot("Saliste de la guía. 👍 Si necesitas otra cosa, toca una de las preguntas de abajo.");
+}
+function ayudaPintarChips(){
+  $("ayuda-chips").innerHTML = AYUDA_TEMAS.map(t=>`<button type="button" onclick="ayudaPreguntar('${t.chip}', '${t.id}')">${t.chip}</button>`).join("");
+}
+function abrirAyuda(){
+  $("ayuda-overlay").classList.remove("oculto");
+  if(!ayudaSaludo){
+    ayudaSaludo = true;
+    ayudaPintarChips();
+    ayudaMsgBot("Hola 👋 Soy tu ayuda de la app. Toca una pregunta o escríbeme qué no sabes hacer.");
+  }
+  ayudaScroll();
+}
+function cerrarAyuda(){ $("ayuda-overlay").classList.add("oculto"); }
+
 /* ---------- arranque ---------- */
 (function init(){
   construirDesp();   // botones de origen/destino de la tarjeta «Nuevo desplazamiento»
@@ -1932,6 +2218,10 @@ async function registrarEmergencia(){
   $("exceso-banner").onclick = toqueBannerExceso;
   $("btn-sos").onclick = toqueSOS;
   $("btn-enterado").onclick = enteradoAlerta;
+  $("btn-ayuda").onclick = abrirAyuda;
+  $("btn-ayuda-cerrar").onclick = cerrarAyuda;
+  $("btn-ayuda-enviar").onclick = ayudaEnviarTexto;
+  $("ayuda-in").onkeydown = (e)=>{ if(e.key === "Enter" || e.keyCode === 13){ e.preventDefault(); ayudaEnviarTexto(); } };
   $("tab-salir").onclick = salir;
   $("btn-dia-hoy").onclick = ()=>cargarDia(hoyMX());
   $("btn-dia-manana").onclick = ()=>cargarDia(sumarDias(hoyMX(), 1));
