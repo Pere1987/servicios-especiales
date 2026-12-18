@@ -102,13 +102,20 @@
   #vista-hoy:not(.oculto),#vista-hist:not(.oculto){animation:entra .35s ease both}
   .tabs button.act{background:var(--azul);color:#fff}
 
-  /* ---------- selector de día (calendario: ver otro día, solo consulta) ----------
-     Arriba de «Mis servicios»: botones Hoy / Mañana + calendario. Si el día
-     elegido NO es hoy, la lista es SOLO LECTURA (como Históricos) y la
-     tarjeta «Nuevo desplazamiento» se oculta: trabajar solo se puede hoy. */
-  .dia-fila{display:flex;gap:10px}
-  .dia-fila button{margin:0;flex:1;background:#fff;color:var(--azul);border:2px solid var(--azul);box-shadow:none;padding:14px;font-size:16.5px}
-  .dia-fila button.act{background:var(--azul);color:#fff}
+  /* ---------- día en pantalla: la app abre SIEMPRE en HOY ----------
+     Hector (2026-12-18): «Hoy» estaba repetido (barra superior y selector
+     Hoy/Mañana) y el botón «Mañana» estaba por demás. La sección «Mis
+     servicios» muestra directo los de hoy, SIN botones de día; solo queda
+     el campo de fecha (#in-fecha, predeterminado en hoy) para consultar
+     otro día puntual. Si el día elegido NO es hoy, la lista es SOLO
+     LECTURA (como Históricos) y la tarjeta «Nuevo desplazamiento» se
+     oculta: trabajar solo se puede hoy. */
+  /* ---------- «Cerrar sesión»: discreto, al final del contenido ----------
+     Salió de la barra superior (ahí «Salir» no se entendía): enlace
+     pequeño y gris al final de la pantalla principal, lejos de la barra
+     fija del 🆘 y de los botones grandes del flujo. */
+  .cerrar-sesion-fila{text-align:center;margin:34px 0 2px}
+  #btn-cerrar-sesion{display:inline-block;width:auto;margin:0;padding:8px 14px;background:none;border:0;box-shadow:none;color:#7d93a5;font-size:14px;font-weight:700;letter-spacing:0;text-decoration:underline}
   /* ---------- «Nuevo desplazamiento» con BOTONES (sin listas) ----------
      Hector (2026-12-17 20:49): las listas desplegables no le convencen;
      la elección se hace tocando botones grandes, paso a paso: 1) ¿Desde
@@ -423,20 +430,14 @@
     <div id="panel-ciclo"></div>
 
     <div class="tabs">
-      <button id="tab-hoy" class="act">Hoy</button>
       <button id="tab-hist">Históricos</button>
-      <button id="tab-salir" class="b-gris">Salir</button>
     </div>
     <p class="mini" style="text-align:right;margin:0 0 6px"><a href="instructivo.html">📖 Instructivo paso a paso</a></p>
 
     <div id="vista-hoy">
       <h3 id="titulo-servicios" style="margin:4px 0 8px">Mis servicios de hoy</h3>
-      <div class="dia-fila">
-        <button type="button" id="btn-dia-hoy" class="act">Hoy</button>
-        <button type="button" id="btn-dia-manana">Mañana</button>
-      </div>
       <input type="date" id="in-fecha" aria-label="Ver los servicios de otro día">
-      <p class="mini oculto" id="aviso-lectura" style="margin:10px 0 0">👀 Estás viendo otro día: es solo consulta. Para trabajar, toca <strong>Hoy</strong>.</p>
+      <p class="mini oculto" id="aviso-lectura" style="margin:10px 0 0">👀 Estás viendo otro día: es solo consulta. Para trabajar, regresa la fecha a la de hoy.</p>
       <div id="lista-servicios"><p class="mini">Cargando…</p></div>
 
       <div class="card" id="card-desp">
@@ -463,6 +464,8 @@
       <h3 style="margin:4px 0 8px">Mis servicios anteriores (solo consulta)</h3>
       <div id="lista-hist"></div>
     </div>
+
+    <p class="cerrar-sesion-fila"><button type="button" id="btn-cerrar-sesion">Cerrar sesión</button></p>
 
     <button id="btn-ayuda" type="button">❓ Ayuda</button>
     <button id="btn-sos" type="button">🆘 EMERGENCIA</button>
@@ -560,7 +563,7 @@
 "use strict";
 const CFG = window.SE_CONFIG || {};
 const PUNTOS = ["CASA","TERMINO_RUTA","PLANTA","SERVICIO_REGULAR","ESPECIAL"];
-const PUNTO_TXT = {CASA:"Casa", TERMINO_RUTA:"Término de ruta", PLANTA:"Planta", SERVICIO_REGULAR:"Mi servicio (ruta regular)", ESPECIAL:"Servicio especial"};
+const PUNTO_TXT = {CASA:"Casa", TERMINO_RUTA:"Término de ruta", PLANTA:"Planta", SERVICIO_REGULAR:"Mi servicio (ruta regular)", ESPECIAL:"Punto del especial"};
 let yo = null;              // {nomina, nombre}
 let serviciosHoy = [];
 let confirmaciones = {};    // servicio_id -> {ENTRADA:row, SALIDA:row}
@@ -803,8 +806,10 @@ function estadoServicio(s){
 }
 /* ---------- selector de día: ver otro día (lectura + confirmar si es futuro) ----------
    Petición de Hector (2026-12-17 20:35): «Colocarle calendario, para ver
-   por ejemplo mañana». El operador elige un día (botones Hoy/Mañana o el
-   calendario) y ve SUS servicios de ese día, con la MISMA consulta a
+   por ejemplo mañana». Ajuste 2026-12-18: fuera los botones Hoy/Mañana
+   (duplicaban el «Hoy» de arriba y el de Mañana estaba por demás); la
+   app abre siempre en HOY y el operador solo cambia el día con el
+   campo de fecha. Ve SUS servicios de ese día, con la MISMA consulta a
    Supabase filtrada por su nómina y la fecha elegida. REGLA: si el día
    elegido NO es hoy, la vista es de SOLO LECTURA (como Históricos):
    tarjetas completas, SIN cadena de pasos, SIN tramos y SIN «Nuevo
@@ -834,15 +839,13 @@ function pintarSelectorDia(){
   const hoy = hoyMX();
   $("titulo-servicios").textContent = tituloDia();
   $("in-fecha").value = fechaVista || hoy;
-  $("btn-dia-hoy").classList.toggle("act", esDiaHoy());
-  $("btn-dia-manana").classList.toggle("act", fechaVista === sumarDias(hoy, 1));
   $("card-desp").classList.toggle("oculto", !esDiaHoy());      // sin desplazamiento fuera de hoy
   const av = $("aviso-lectura");
   av.classList.toggle("oculto", esDiaHoy());
   if(!esDiaHoy()){
     av.innerHTML = (fechaVista > hoy)
       ? "👀 Estás viendo un día futuro. Puedes <strong>confirmar</strong> tu servicio desde hoy; los botones de recorrido se activan el día del servicio."
-      : "👀 Estás viendo otro día: es solo consulta. Para trabajar, toca <strong>Hoy</strong>.";
+      : "👀 Estás viendo otro día: es solo consulta. Para trabajar, regresa la fecha a la de hoy.";
   }
 }
 async function cargarDia(fecha){
@@ -1342,7 +1345,7 @@ function pintarDesp(){
   btn.classList.toggle("inactivo", !valido);
   /* El botón LEE la ruta elegida (Hector, 2026-12-18, al ver la captura:
      «¿a dónde o de dónde?»): con origen y destino elegidos el texto es
-     «Iniciar desplazamiento: Casa → Servicio especial · Folio 1196 ·
+     «Iniciar desplazamiento: Casa → Punto del especial · Folio 1196 ·
      FABIOLA» — el folio y el cliente van pegados al extremo que sea
      ESPECIAL cuando hay un servicio elegido en el paso 3. Sin la ruta
      completa queda el texto simple, y el renglón #desp-resumen le dice
@@ -2617,7 +2620,7 @@ const AYUDA_TEMAS = [
     claves:["DESPLAZAMIENTO","MOVERME","TRASLAD","IR A LA PLANTA","IR A MI CASA","A LA PLANTA","TERMINO DE RUTA"],
     pasos:[
       "Baja hasta la tarjeta «Nuevo desplazamiento».",
-      "En «¿Desde dónde sales?» toca un botón: 🏠 Casa, 📍 Término de ruta, 🏭 Planta, 🔄 Mi servicio (ruta regular) o 🛣️ Servicio especial.",
+      "En «¿Desde dónde sales?» toca un botón: 🏠 Casa, 📍 Término de ruta, 🏭 Planta, 🔄 Mi servicio (ruta regular) o 🛣️ Punto del especial.",
       "En «¿A dónde vas?» toca el botón del lugar a donde vas (el lugar de donde sales ya no aparece).",
       "Si el desplazamiento es de un servicio especial, en «¿De qué servicio especial es?» toca su folio, o «🚫 Ninguno».",
       "Toca «Iniciar desplazamiento»: se abre la pantalla de velocidad y se cuentan tus kilómetros."
@@ -2648,10 +2651,10 @@ const AYUDA_TEMAS = [
   { id:"manana", chip:"¿Cómo veo mis servicios de mañana?",
     claves:["MANANA","OTRO DIA","CALENDARIO","PROXIMO","SEMANA","FECHA"],
     pasos:[
-      "Arriba de «Mis servicios», toca el botón «Mañana».",
-      "Ahí ves tus servicios de mañana; para otro día, elige la fecha en el calendario.",
+      "La app siempre abre en tus servicios de HOY.",
+      "Para ver mañana u otro día, elige la fecha en el campo de fecha que está arriba de «Mis servicios».",
       "En un día futuro SÍ puedes tocar «Confirmar» para confirmar tu servicio desde hoy; los botones de recorrido salen el mero día.",
-      "Para trabajar, toca el botón «Hoy»."
+      "Para trabajar, regresa la fecha a la de hoy."
     ] },
   { id:"trivia", chip:"¿Qué es la trivia diaria?",
     claves:["TRIVIA","RETO","SEGURIDAD VIAL"],
@@ -2790,12 +2793,18 @@ function cerrarAyuda(){ $("ayuda-overlay").classList.add("oculto"); }
   $("btn-ayuda-cerrar").onclick = cerrarAyuda;
   $("btn-ayuda-enviar").onclick = ayudaEnviarTexto;
   $("ayuda-in").onkeydown = (e)=>{ if(e.key === "Enter" || e.keyCode === 13){ e.preventDefault(); ayudaEnviarTexto(); } };
-  $("tab-salir").onclick = salir;
-  $("btn-dia-hoy").onclick = ()=>cargarDia(hoyMX());
-  $("btn-dia-manana").onclick = ()=>cargarDia(sumarDias(hoyMX(), 1));
+  $("btn-cerrar-sesion").onclick = salir;
   $("in-fecha").onchange = ()=>{ if($("in-fecha").value) cargarDia($("in-fecha").value); };
-  $("tab-hoy").onclick = ()=>{ $("vista-hoy").classList.remove("oculto"); $("vista-hist").classList.add("oculto"); $("tab-hoy").classList.add("act"); $("tab-hist").classList.remove("act"); };
-  $("tab-hist").onclick = ()=>{ $("vista-hist").classList.remove("oculto"); $("vista-hoy").classList.add("oculto"); $("tab-hist").classList.add("act"); $("tab-hoy").classList.remove("act"); cargarHist(); };
+  /* «Históricos» es el único botón de la barra superior (2026-12-18):
+     funciona como interruptor — un toque muestra los servicios pasados
+     y otro toque regresa a los de hoy (la vista predeterminada). */
+  $("tab-hist").onclick = ()=>{
+    if($("vista-hist").classList.contains("oculto")){
+      $("vista-hist").classList.remove("oculto"); $("vista-hoy").classList.add("oculto"); $("tab-hist").classList.add("act"); cargarHist();
+    }else{
+      $("vista-hist").classList.add("oculto"); $("vista-hoy").classList.remove("oculto"); $("tab-hist").classList.remove("act");
+    }
+  };
   if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
   const sesion = localStorage.getItem("se_sesion");
   if(sesion){ try{ yo = JSON.parse(sesion); entrar(); }catch(e){} }

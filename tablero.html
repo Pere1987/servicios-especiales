@@ -45,6 +45,19 @@
   .tramo-res{border:1px solid #e3ecf3;border-left:6px solid var(--azul);border-radius:8px;padding:12px 14px;margin-top:12px}
   .tramo-res ul{margin:6px 0 0;padding-left:18px}
   .tramo-res li{margin:3px 0}
+  /* Calendario de servicios (selector principal del día, 2026-12-18):
+     rejilla del mes, hoy marcado, días con servicios con su conteo */
+  .cal-cab{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .cal-cab button{padding:6px 13px;font-size:15px;background:#eef4fa;color:var(--azul);border:1.5px solid var(--azul)}
+  .cal-cab #cal-titulo{font-size:16.5px;color:var(--azul);min-width:150px;text-align:center}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:560px}
+  .cal-dow{text-align:center;font-size:11.5px;font-weight:bold;color:var(--gris);padding:2px 0}
+  .cal-dia{position:relative;background:#fff;border:1.5px solid #cfdce8;border-radius:8px;min-height:40px;padding:4px 2px;font-size:14px;color:var(--azul);cursor:pointer}
+  .cal-dia.vacio{background:transparent;border:0;cursor:default}
+  .cal-dia .cal-n{position:absolute;right:3px;bottom:3px;background:var(--azul);color:#fff;font-size:10.5px;font-weight:bold;border-radius:9px;padding:0 5px;line-height:16px}
+  .cal-dia.hoy{border-color:var(--amarillo);box-shadow:inset 0 0 0 2px var(--amarillo)}
+  .cal-dia.sel{background:var(--azul);color:#fff;border-color:var(--azul)}
+  .cal-dia.sel .cal-n{background:var(--amarillo);color:var(--azul)}
   /* Panel en vivo de excesos */
   .exc-item{border-left:6px solid var(--rojo);background:#fdf1f0;border-radius:8px;padding:11px 14px;margin-top:12px;font-size:13.5px}
   /* Ingresos a la app: banner de alerta (verde SETTEPI) + lista del día */
@@ -170,10 +183,17 @@
       <div id="excesos-hoy"><p class="mini">—</p></div>
     </div>
     <div class="card">
-      <label><strong>Fecha:</strong> <input type="date" id="in-fecha"></label>
-      <button id="btn-ver">Ver</button>
-      <span class="envivo">● Actualización automática cada 30 s</span>
-      <span class="mini" id="actualizado"></span>
+      <input type="hidden" id="in-fecha">
+      <div class="cal-cab">
+        <button id="cal-prev" title="Mes anterior">‹</button>
+        <strong id="cal-titulo">Calendario</strong>
+        <button id="cal-next" title="Mes siguiente">›</button>
+        <button id="cal-hoy">Hoy</button>
+        <span class="envivo">● Actualización automática cada 30 s</span>
+        <span class="mini" id="actualizado"></span>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <p class="mini" style="margin:6px 0 0">Toca un día para ver los servicios de ese día en la tabla (los días pasados son el histórico). El número en la esquina es cuántos servicios tiene el día.</p>
       <p class="mini" id="resumen" style="margin:8px 0 0"></p>
       <hr style="border:0;border-top:1px solid #e3ecf3;margin:12px 0">
       <label><strong>Descargar servicios:</strong> desde <input type="date" id="in-desde"></label>
@@ -794,9 +814,68 @@ async function cargar(){
     }
     await pintarExcesos(servs, tramoPor, fecha);
     cargarMes();
+    cargarCalendario();
   }catch(e){
     $("filas").innerHTML = '<tr><td colspan="9" class="mini">Error al cargar. Se reintenta en 30 s.</td></tr>';
   }
+}
+/* ---------- calendario de servicios (orden de Hector, 2026-12-18) ----------
+   Selector PRINCIPAL del día de la tabla de servicios (sustituye al
+   campo de fecha + «Ver»): rejilla del mes con navegación ‹ ›, el día
+   de hoy marcado, los días con servicios con su conteo, y al tocar un
+   día la tabla muestra los servicios de ESE día con el mismo formato
+   de siempre (los pasados = histórico navegable). Por defecto abre en
+   HOY. El valor sigue viviendo en el input oculto #in-fecha, que es el
+   que leen cargar(), el panel de excesos y el resto del tablero. */
+let calMes = hoyMX().slice(0, 7);   // mes en pantalla (YYYY-MM)
+let calConteos = {};                // fecha -> núm. de servicios (mes en pantalla)
+const MESES_L = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+async function cargarCalendario(){
+  const [y, m] = calMes.split("-").map(Number);
+  const desde = `${calMes}-01`;
+  const hasta = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);   // primer día del mes siguiente
+  try{
+    const rows = await sb(`servicios?fecha=gte.${desde}&fecha=lt.${hasta}&select=fecha`) || [];
+    const c = {};
+    for(const r of rows) c[r.fecha] = (c[r.fecha] || 0) + 1;
+    calConteos = c;
+  }catch(e){ /* sin red: se conserva el conteo anterior y la rejilla igual se pinta */ }
+  pintarCalendario();
+}
+function pintarCalendario(){
+  const titulo = $("cal-titulo"), grid = $("cal-grid");
+  if(!titulo || !grid) return;
+  const [y, m] = calMes.split("-").map(Number);
+  titulo.textContent = `${MESES_L[m - 1]} ${y}`;
+  const sel = $("in-fecha").value || hoyMX(), hoy = hoyMX();
+  const offset = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;   // la semana empieza en lunes
+  const diasMes = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  let html = ["Lu","Ma","Mi","Ju","Vi","Sá","Do"].map(d=>`<div class="cal-dow">${d}</div>`).join("");
+  for(let i = 0; i < offset; i++) html += '<div class="cal-dia vacio"></div>';
+  for(let d = 1; d <= diasMes; d++){
+    const f = `${calMes}-${String(d).padStart(2, "0")}`;
+    const n = calConteos[f] || 0;
+    html += `<button class="cal-dia${f === hoy ? " hoy" : ""}${f === sel ? " sel" : ""}" onclick="elegirDia('${f}')" title="${n ? n + " servicio(s)" : "Sin servicios"}"><span>${d}</span>${n ? `<span class="cal-n">${n}</span>` : ""}</button>`;
+  }
+  grid.innerHTML = html;
+}
+function elegirDia(f){
+  $("in-fecha").value = f;
+  if(f.slice(0, 7) !== calMes) calMes = f.slice(0, 7);
+  pintarCalendario();
+  cargar();
+}
+function moverMes(delta){
+  const [y, m] = calMes.split("-").map(Number);
+  calMes = new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 7);
+  cargarCalendario();
+}
+function irHoyCal(){
+  const h = hoyMX();
+  calMes = h.slice(0, 7);
+  $("in-fecha").value = h;
+  cargarCalendario();
+  cargar();
 }
 /* ---------- límites de velocidad (los de Hector: LOCAL 60 / FORÁNEO 80) ---------- */
 function limiteDe(s){ return String((s && s.tipo_serv) || "").toUpperCase().startsWith("LOCAL") ? 60 : 80; }
@@ -821,7 +900,9 @@ async function pintarExcesos(servs, tramoPor, fecha){
     for(const p of pts){
       const s = tramoServ[p.tramo_id]; if(!s) continue;
       const lim = limiteDe(s);
-      if(Number(p.velocidad) > lim) items.push({s, p, lim});
+      // RECALIBRACIÓN: velocidad registrada > VEL_MAX_VALIDA (200) es
+      // falla del GPS (p. ej. los 8526 km/h del folio 1196), NO un exceso
+      if(Number(p.velocidad) > lim && Number(p.velocidad) <= VEL_MAX_VALIDA) items.push({s, p, lim});
     }
     items.sort((a,b)=> new Date(b.p.fecha_hora) - new Date(a.p.fecha_hora));
     detectarExcesosVoz(items);
@@ -891,6 +972,92 @@ function asegurarLeaflet(){
    todo el tablero, sin distinguir por tipo de tramo. */
 const COLOR_RECORRIDO = "#7b1fa2";
 const NOMBRE_TRAMO = t => t.tipo_tramo === "SERVICIO" ? (t.es_regreso ? "Servicio de regreso" : "Servicio de ida") : ("Desplazamiento " + t.origen_tipo + " → " + t.destino_tipo);
+/* ---------- RECALIBRACIÓN de rutas (Hector, 2026-12-18) ----------
+   Vio la ruta del folio 1196 como una RECTA entre dos pines y con un
+   «exceso» de 8526 km/h: eran fallas del dato GPS, no del operador.
+   Reglas ÚNICAS para todo el tablero (Ver ruta, estela en vivo, panel
+   de excesos y CSV):
+   · VEL_MAX_VALIDA = 200 km/h: ninguna unidad de la flota pasa de ahí;
+     una velocidad registrada MAYOR es falla del GPS (dato inválido),
+     NUNCA un exceso: no se pinta punto rojo, no entra al panel de
+     excesos ni al CSV y no alimenta vel. máx/prom del tramo.
+   · Salto de posición imposible: si entre dos puntos seguidos la
+     velocidad IMPLICADA supera 200 km/h (kilómetros en segundos), el
+     punto es un outlier y se descarta del trazo — salvo que el punto
+     siguiente confirme la posición nueva (fue un hueco de señal y la
+     unidad sí se movió: se acepta como ancla nueva).
+   · Duplicados exactos (misma lat/lng seguidos) se quitan y todo se
+     ordena por hora antes de dibujar.
+   · El trazo se ajusta a las CALLES con OSRM (route pasando por los
+     puntos reales como waypoints, máx. 25 muestreados parejo): así,
+     aunque el GPS solo haya guardado el inicio y el fin (folio 1196:
+     2 puntos en 71 min), la ruta se dibuja por las calles y no como
+     recta. El servicio match de OSRM se probó y el servidor público
+     lo rechaza («TooBig») hasta con 23 puntos; route sí responde.
+     Si OSRM falla, se dibuja la polilínea LIMPIA por los puntos
+     reales — nunca la recta cruda con outliers. */
+const VEL_MAX_VALIDA = 200;
+function havMetros(a, b){
+  const R = 6371000, t = Math.PI / 180;
+  const dLat = (Number(b.lat) - Number(a.lat)) * t, dLng = (Number(b.lng) - Number(a.lng)) * t;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(Number(a.lat) * t) * Math.cos(Number(b.lat) * t) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function limpiarPuntos(pts){
+  const ord = (pts || []).slice().sort((a, b) => new Date(a.fecha_hora) - new Date(b.fecha_hora));
+  const sinDup = [];
+  for(const p of ord){
+    const lat = Number(p.lat), lng = Number(p.lng);
+    if(!isFinite(lat) || !isFinite(lng)) continue;
+    const u = sinDup[sinDup.length - 1];
+    if(u && Number(u.lat) === lat && Number(u.lng) === lng) continue;   // duplicado exacto
+    sinDup.push(p);
+  }
+  const limpios = [];
+  for(let i = 0; i < sinDup.length; i++){
+    const p = sinDup[i];
+    // Velocidad registrada imposible = falla del GPS: se anula (el punto
+    // se queda, pero jamás cuenta como exceso ni como vel. máx)
+    const q = { ...p, velocidad: (p.velocidad != null && Number(p.velocidad) > VEL_MAX_VALIDA) ? null : p.velocidad };
+    const ult = limpios[limpios.length - 1];
+    if(!ult){ limpios.push(q); continue; }
+    const dt = (new Date(q.fecha_hora) - new Date(ult.fecha_hora)) / 1000;
+    const d = havMetros(ult, q);
+    const vImp = dt > 0 ? d / dt * 3.6 : (d > 30 ? Infinity : 0);
+    if(vImp <= VEL_MAX_VALIDA){ limpios.push(q); continue; }
+    // Salto imposible: se acepta solo si el punto siguiente confirma la
+    // posición nueva (par consistente); si no, es un outlier aislado
+    const sig = sinDup[i + 1];
+    if(sig){
+      const dt2 = (new Date(sig.fecha_hora) - new Date(q.fecha_hora)) / 1000;
+      const d2 = havMetros(q, sig);
+      const v2 = dt2 > 0 ? d2 / dt2 * 3.6 : (d2 > 30 ? Infinity : 0);
+      if(v2 <= VEL_MAX_VALIDA){ limpios.push(q); continue; }
+    }
+    // outlier descartado: no se dibuja ni cuenta para nada
+  }
+  return limpios;
+}
+/* Trazo por calles (OSRM route por los puntos reales). Devuelve
+   [[lat,lng],…] o null si OSRM no responde (el llamador cae a la
+   polilínea limpia por los puntos reales). */
+async function trazoEnCalles(pts){
+  if(!pts || pts.length < 2) return null;
+  let wp = pts;
+  if(pts.length > 25){
+    wp = []; const paso = (pts.length - 1) / 24;
+    for(let i = 0; i < 25; i++) wp.push(pts[Math.round(i * paso)]);
+  }
+  try{
+    const coords = wp.map(p => Number(p.lng) + "," + Number(p.lat)).join(";");
+    const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?geometries=geojson&overview=full`);
+    if(!r.ok) return null;
+    const j = await r.json();
+    const geom = j && j.routes && j.routes[0] && j.routes[0].geometry;
+    if(!geom || !geom.coordinates || geom.coordinates.length < 2) return null;
+    return geom.coordinates.map(c => [c[1], c[0]]);
+  }catch(e){ return null; }
+}
 async function puntosDeTramo(tramoId){
   let todos = [], off = 0;
   while(todos.length < 10000){
@@ -922,12 +1089,18 @@ async function verRuta(servicioId){
     const todos = [], bloques = [];
     let primero = null, ultimo = null;
     for(const t of tramos){
-      const pts = await puntosDeTramo(t.id);
+      const ptsCrudos = await puntosDeTramo(t.id);
+      const pts = limpiarPuntos(ptsCrudos);   // RECALIBRACIÓN: fuera outliers y velocidades imposibles
       const latlngs = pts.map(p=>[Number(p.lat), Number(p.lng)]);
-      for(const ll of latlngs) todos.push(ll);
       if(latlngs.length){ if(!primero) primero = latlngs[0]; ultimo = latlngs[latlngs.length-1]; }
       const color = COLOR_RECORRIDO;   // el recorrido va en morado en todo el tablero
-      if(latlngs.length > 1) L.polyline(latlngs, {color, weight:4, opacity:.85}).addTo(capaRuta);
+      let dibujo = latlngs;
+      if(latlngs.length > 1){
+        const calle = await trazoEnCalles(pts);   // trazo por las calles (OSRM); si falla, la polilínea limpia
+        if(calle) dibujo = calle;
+        L.polyline(dibujo, {color, weight:4, opacity:.85}).addTo(capaRuta);
+      }
+      for(const ll of dibujo) todos.push(ll);
       const excesos = pts.filter(p=>Number(p.velocidad) > lim);
       for(const p of excesos){
         L.circleMarker([Number(p.lat), Number(p.lng)], {radius:6, color:"#b3261e", fillColor:"#b3261e", fillOpacity:.85}).addTo(capaRuta)
@@ -935,11 +1108,17 @@ async function verRuta(servicioId){
       }
       const kmT = t.estado === "CERRADO" ? (Number(t.km)||0) : pts.reduce((a,x)=>a+(Number(x.km_tramo)||0),0);
       const vels = pts.map(x=>Number(x.velocidad)).filter(v=>!isNaN(v) && v > 0);
-      const vmax = t.vel_max != null ? Number(t.vel_max) : (vels.length ? Math.max(...vels) : null);
-      const vprom = t.vel_prom != null ? Number(t.vel_prom) : (vels.length ? Math.round(vels.reduce((a,b)=>a+b,0)/vels.length*10)/10 : null);
+      // vel_max / vel_prom de la base también pueden traer la falla del
+      // GPS (p. ej. 8526 km/h): si pasan de VEL_MAX_VALIDA se ignoran y
+      // se calculan de los puntos limpios
+      const vmaxDb = (t.vel_max != null && Number(t.vel_max) <= VEL_MAX_VALIDA) ? Number(t.vel_max) : null;
+      const vpromDb = (t.vel_prom != null && Number(t.vel_prom) <= VEL_MAX_VALIDA) ? Number(t.vel_prom) : null;
+      const vmax = vmaxDb != null ? vmaxDb : (vels.length ? Math.max(...vels) : null);
+      const vprom = vpromDb != null ? vpromDb : (vels.length ? Math.round(vels.reduce((a,b)=>a+b,0)/vels.length*10)/10 : null);
+      const descartados = ptsCrudos.length - pts.length;
       bloques.push(`<div class="tramo-res" style="border-left-color:${color}">
         <strong>${NOMBRE_TRAMO(t)}</strong> · ${t.estado === "ABIERTO" ? '<span class="ok">En curso (ruta parcial)</span>' : "Cerrado"} · ${horaMX(t.inicio_ts)}${t.fin_ts ? " – " + horaMX(t.fin_ts) : ""}<br>
-        <span class="mini">Km: <strong>${kmT.toFixed(2)}</strong> · Vel. máx: <strong>${vmax !== null ? Math.round(vmax) : "—"} km/h</strong> · Vel. prom: <strong>${vprom !== null ? vprom.toFixed(0) : "—"} km/h</strong> · Límite: ${lim} km/h · ${pts.length} puntos GPS</span>
+        <span class="mini">Km: <strong>${kmT.toFixed(2)}</strong> · Vel. máx: <strong>${vmax !== null ? Math.round(vmax) : "—"} km/h</strong> · Vel. prom: <strong>${vprom !== null ? vprom.toFixed(0) : "—"} km/h</strong> · Límite: ${lim} km/h · ${pts.length} puntos GPS${descartados > 0 ? ` · <span title="Puntos con falla de GPS descartados al recalibrar">(${descartados} descartado${descartados > 1 ? "s" : ""} por falla de GPS)</span>` : ""}</span>
         ${excesos.length ? `<ul>${excesos.map(p=>`<li>🚨 ${horaMX(p.fecha_hora)} · <strong>${Math.round(Number(p.velocidad))} km/h</strong> (límite ${lim}) · <a href="${mapsLink(p.lat,p.lng)}" target="_blank" rel="noopener">📍 Ver en Maps</a></li>`).join("")}</ul>` : '<p class="mini" style="margin:4px 0 0">✅ Sin excesos en este tramo.</p>'}
       </div>`);
     }
@@ -963,8 +1142,11 @@ function cerrarRuta(){ $("card-ruta").classList.add("oculto"); }
    marcador en su ÚLTIMO punto. Se refresca con el cargar() de cada 30 s:
    las capas se ACTUALIZAN en su lugar (setLatLng / setLatLngs / setIcon),
    así el marcador se mueve y la estela crece SIN tocar el centro/zoom que
-   el admin haya dejado (solo se encuadra solo la primera vez que hay
-   unidades, o con el botón «Centrar en las unidades»).
+   el admin haya dejado. El ENCUADRE automático (todas las unidades en la
+   misma pantalla) corre SOLO al cargar y cuando se conecta una unidad
+   nueva, o con el botón «Centrar en las unidades» (orden de Hector,
+   2026-12-18); la estela se dibuja con los puntos LIMPIOS y se ajusta a
+   las calles con OSRM cuando el tramo crece (recalibración).
    Sin señal: último punto con más de 5 min → el marcador se queda en
    AZUL FUERTE con la insignia «⚠ sin señal» bajo la etiqueta (corrección
    de Hector, 2026-12-18: nada de flecha blanca/gris) y aviso
@@ -974,7 +1156,7 @@ function cerrarRuta(){ $("card-ruta").classList.add("oculto"); }
    el primer nombre del operador; al tocar la flecha (o la unidad en la
    lista) se abre el PANEL DEL OPERADOR sobre el mapa (ver cargarPanel-
    Operador, con las definiciones de conteo). Ya no se usa popup. */
-let mapaVivo = null, vivoCapas = {}, vivoEncuadrado = false, vivoNombres = {};
+let mapaVivo = null, vivoCapas = {}, vivoEncuadrado = false, vivoNombres = {}, vivoCalles = {};
 function haceCuanto(ts){
   const min = Math.max(0, Math.floor((Date.now() - new Date(ts).getTime()) / 60000));
   if(min < 1) return "ahorita";
@@ -1126,7 +1308,7 @@ async function cargarMapaVivo(){
     }
     const unidades = [], sinPuntos = [];
     for(const t of abiertos){
-      const pts = await puntosDeTramo(t.id);   // estela completa del tramo, ascendente
+      const pts = limpiarPuntos(await puntosDeTramo(t.id));   // estela LIMPIA del tramo, ascendente (recalibración)
       const s = servPor[t.servicio_id] || null;
       if(!pts.length){ sinPuntos.push({t, s}); continue; }
       const ultimo = pts[pts.length - 1];
@@ -1142,6 +1324,7 @@ async function cargarMapaVivo(){
     }
     // Actualizar capas en su lugar: el marcador se mueve y la estela crece,
     // sin tocar el centro/zoom que el admin haya dejado.
+    const clavesAntes = new Set(Object.keys(vivoCapas));   // unidades conectadas en el refresco anterior
     const vistos = new Set();
     for(const u of unidades){
       vivoNombres[u.t.nomina] = nombreVivo(u);
@@ -1164,6 +1347,20 @@ async function cargarMapaVivo(){
         capa.marca.setLatLng(ll);
         capa.marca.setIcon(iconoVivo(corto, rumbo, u.sin));
       }
+      // Trazo por calles de la estela (async, sin bloquear el refresco):
+      // se recalcula cuando el tramo creció ≥5 puntos desde el último
+      // trazo calculado; mientras tanto manda la estela limpia
+      if(latlngs.length >= 2){
+        const regC = vivoCalles[u.t.id];
+        if(!regC || latlngs.length - regC.n >= 5){
+          vivoCalles[u.t.id] = {n: latlngs.length};
+          const tid = u.t.id, basePts = u.pts;
+          trazoEnCalles(basePts).then(calle=>{
+            const c2 = vivoCapas[tid];
+            if(c2 && calle) c2.linea.setLatLngs(calle);
+          }).catch(()=>{});
+        }
+      }
       vistos.add(u.t.id);
     }
     for(const u of sinPuntos) vivoNombres[u.t.nomina] = nombreVivo(u);
@@ -1173,12 +1370,20 @@ async function cargarMapaVivo(){
         mapaVivo.removeLayer(vivoCapas[id].linea);
         mapaVivo.removeLayer(vivoCapas[id].marca);
         delete vivoCapas[id];
+        delete vivoCalles[id];
       }
     }
-    // Encuadre automático SOLO la primera vez que hay unidades en pantalla
-    if(!vivoEncuadrado && unidades.length){
+    // Encuadre automático (orden de Hector, 2026-12-18: «todos los
+    // operadores que se conecten deben aparecer en la misma pantalla»):
+    // al cargar (primera vez que hay unidades) y cuando se conecta una
+    // unidad NUEVA. En los refrescos normales NO se toca la vista, para
+    // no pelear con el admin si él movió o acercó el mapa a mano; el
+    // botón «Centrar en las unidades» reencuadra cuando él lo pida
+    let hayNueva = false;
+    for(const id of vistos) if(!clavesAntes.has(id)) hayNueva = true;
+    if(unidades.length && (!vivoEncuadrado || hayNueva)){
       vivoEncuadrado = true;
-      mapaVivo.fitBounds(unidades.map(u=>[Number(u.ultimo.lat), Number(u.ultimo.lng)]), {padding:[30,30]});
+      encuadrarVivo(unidades.map(u=>[Number(u.ultimo.lat), Number(u.ultimo.lng)]));
     }
     // Lista breve bajo el mapa (la más reciente primero)
     const ordenadas = unidades.slice().sort((a,b)=> new Date(b.ultimo.fecha_hora) - new Date(a.ultimo.fecha_hora));
@@ -1198,10 +1403,17 @@ async function cargarMapaVivo(){
     lista.innerHTML = '<p class="mini">No se pudo cargar el mapa en vivo; se reintenta en 30 s.</p>';
   }
 }
+/* Encuadra TODAS las unidades conectadas en la misma pantalla; con una
+   sola unidad, zoom razonable de calle (15) en vez del máximo de Leaflet */
+function encuadrarVivo(puntos){
+  if(!mapaVivo || !puntos.length) return;
+  if(puntos.length === 1) mapaVivo.setView(puntos[0], 15);
+  else mapaVivo.fitBounds(puntos, {padding:[40,40], maxZoom:16});
+}
 function centrarMapaVivo(){
   if(!mapaVivo){ cargarMapaVivo(); return; }
-  const pts = Object.values(vivoCapas).map(c=>c.marca.getLatLng());
-  if(pts.length) mapaVivo.fitBounds(pts, {padding:[30,30]});
+  const pts = Object.values(vivoCapas).map(c=>{ const ll = c.marca.getLatLng(); return [ll.lat, ll.lng]; });
+  if(pts.length) encuadrarVivo(pts);
   else mapaVivo.setView([19.0413, -98.2062], 11);   // Puebla
 }
 
@@ -1259,7 +1471,8 @@ async function descargarServicios(){
     for(const p of excPts){
       const s = servPor[tramoServ[p.tramo_id]]; if(!s) continue;
       const lim = limiteDe(s);
-      if(Number(p.velocidad) > lim){ excesosPor[s.id] = (excesosPor[s.id] || 0) + 1; detalle.push({s, p, lim}); }
+      // RECALIBRACIÓN: > VEL_MAX_VALIDA (200 km/h) es falla del GPS, no exceso
+      if(Number(p.velocidad) > lim && Number(p.velocidad) <= VEL_MAX_VALIDA){ excesosPor[s.id] = (excesosPor[s.id] || 0) + 1; detalle.push({s, p, lim}); }
     }
     const filas = [["Fecha","Folio","Cliente","Origen","Destino","Operador","Nómina","Unidad/ECO","Tipo de servicio","Hora prog. inicio","Hora prog. regreso","Confirmación entrada","Confirmación salida","Inicio real","Término real","Km desplazamiento","Km ida","Km regreso","Km otros tramos","Km total","Vel. máxima (km/h)","Vel. promedio (km/h)","Excesos de velocidad","Puntaje manejo suave","Comentario del cliente","Estatus Monitoreo","Hora Monitoreo"]];
     for(const s of servs){
@@ -1270,11 +1483,13 @@ async function descargarServicios(){
       const otros = ts.filter(t=>!ida.includes(t) && !reg.includes(t) && !desp.includes(t));
       const sum = lst => lst.reduce((a,t)=>a + (Number(t.km)||0), 0);
       const kD = sum(desp), kI = sum(ida), kR = sum(reg), kO = sum(otros);
-      const vmax = ts.length ? Math.max(...ts.map(t=>Number(t.vel_max)||0)) : null;
+      // RECALIBRACIÓN: vel_max/vel_prom imposibles (>200) son falla del GPS y no se reportan
+      const velOk = v => { const n = Number(v) || 0; return n <= VEL_MAX_VALIDA ? n : 0; };
+      const vmax = ts.length ? Math.max(...ts.map(t=>velOk(t.vel_max))) : null;
       let vprom = null;
-      const conV = ts.filter(t=>t.vel_prom != null && Number(t.km) > 0);
+      const conV = ts.filter(t=>t.vel_prom != null && Number(t.vel_prom) <= VEL_MAX_VALIDA && Number(t.km) > 0);
       if(conV.length) vprom = conV.reduce((a,t)=>a + Number(t.vel_prom)*Number(t.km), 0) / conV.reduce((a,t)=>a + Number(t.km), 0);
-      else { const sv = ts.filter(t=>t.vel_prom != null); if(sv.length) vprom = sv.reduce((a,t)=>a + Number(t.vel_prom), 0) / sv.length; }
+      else { const sv = ts.filter(t=>t.vel_prom != null && Number(t.vel_prom) <= VEL_MAX_VALIDA); if(sv.length) vprom = sv.reduce((a,t)=>a + Number(t.vel_prom), 0) / sv.length; }
       const fines = ts.map(t=>t.fin_ts).filter(Boolean).sort();
       const c = confPor[s.id] || {};
       filas.push([
@@ -1312,7 +1527,9 @@ async function descargarServicios(){
   btn.disabled = false;
 }
 $("btn-login").onclick = login;
-$("btn-ver").onclick = cargar;
+$("cal-prev").onclick = ()=>moverMes(-1);
+$("cal-next").onclick = ()=>moverMes(1);
+$("cal-hoy").onclick = irHoyCal;
 $("btn-alerta").onclick = enviarAlerta;
 $("btn-grabar").onclick = toggleGrabar;
 $("btn-descartar-audio").onclick = ()=>descartarAudio(false);
