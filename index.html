@@ -515,6 +515,12 @@ function hoyMX(){
 function horaMX(ts){
   return new Intl.DateTimeFormat("es-MX",{timeZone:"America/Mexico_City",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(ts));
 }
+/* «18 dic · 21:35 h» en hora MX (leyenda de la confirmación anticipada) */
+function fechaHoraCorta(ts){
+  if(!ts) return "—";
+  const f = new Intl.DateTimeFormat("es-MX",{timeZone:"America/Mexico_City",day:"numeric",month:"short"}).format(new Date(ts));
+  return f + " · " + horaMX(ts) + " h";
+}
 function msg(t){ $("msg").textContent = t || ""; if(t) setTimeout(()=>{ if($("msg").textContent===t) $("msg").textContent=""; }, 6000); }
 function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function esSoloEstrellas(s){ return /^[\s☆★]+$/.test(String(s || "")); }
@@ -692,15 +698,19 @@ function estadoServicio(s){
   if(c.ENTRADA) return ["Entrada confirmada","ok"];
   return ["Sin confirmar",""];
 }
-/* ---------- selector de día: ver otro día en SOLO LECTURA ----------
+/* ---------- selector de día: ver otro día (lectura + confirmar si es futuro) ----------
    Petición de Hector (2026-12-17 20:35): «Colocarle calendario, para ver
    por ejemplo mañana». El operador elige un día (botones Hoy/Mañana o el
    calendario) y ve SUS servicios de ese día, con la MISMA consulta a
    Supabase filtrada por su nómina y la fecha elegida. REGLA: si el día
-   elegido NO es hoy, la vista es SOLO LECTURA (como Históricos): tarjetas
-   completas pero SIN botones de acción y sin «Nuevo desplazamiento».
-   La trivia, las estrellas, «Mi ciclo», las alertas y el 🆘 son de la
-   sesión/hoy y NO dependen del día elegido. */
+   elegido NO es hoy, la vista es de SOLO LECTURA (como Históricos):
+   tarjetas completas, SIN cadena de pasos, SIN tramos y SIN «Nuevo
+   desplazamiento». EXCEPCIÓN (Hector, 2026-12-17 21:29): en un día
+   FUTURO la tarjeta SÍ trae el botón «Confirmar» para confirmar el
+   servicio desde hoy (confirmación anticipada, la misma función
+   confirmar() del flujo de hoy); los días PASADOS quedan en lectura
+   total, sin botón. La trivia, las estrellas, «Mi ciclo», las alertas
+   y el 🆘 son de la sesión/hoy y NO dependen del día elegido. */
 function esDiaHoy(){ return !fechaVista || fechaVista === hoyMX(); }
 function sumarDias(f, n){
   const [a,m,d] = f.split("-").map(Number);
@@ -723,8 +733,14 @@ function pintarSelectorDia(){
   $("in-fecha").value = fechaVista || hoy;
   $("btn-dia-hoy").classList.toggle("act", esDiaHoy());
   $("btn-dia-manana").classList.toggle("act", fechaVista === sumarDias(hoy, 1));
-  $("card-desp").classList.toggle("oculto", !esDiaHoy());      // sin desplazamiento en solo lectura
-  $("aviso-lectura").classList.toggle("oculto", esDiaHoy());
+  $("card-desp").classList.toggle("oculto", !esDiaHoy());      // sin desplazamiento fuera de hoy
+  const av = $("aviso-lectura");
+  av.classList.toggle("oculto", esDiaHoy());
+  if(!esDiaHoy()){
+    av.innerHTML = (fechaVista > hoy)
+      ? "👀 Estás viendo un día futuro. Puedes <strong>confirmar</strong> tu servicio desde hoy; los botones de recorrido se activan el día del servicio."
+      : "👀 Estás viendo otro día: es solo consulta. Para trabajar, toca <strong>Hoy</strong>.";
+  }
 }
 async function cargarDia(fecha){
   if(!fecha) return;
@@ -751,30 +767,44 @@ async function cargarDia(fecha){
 }
 /* Tarjetas de otro día: la misma información de la tarjeta (folio, cliente,
    ruta, horarios, unidad, comentario del cliente, estatus) pero SIN la
-   cadena de pasos y SIN ningún botón de acción — solo consulta. */
+   cadena de pasos y SIN botones de recorrido — solo consulta. EXCEPCIÓN
+   en días FUTUROS (Hector, 2026-12-17 21:29): la tarjeta trae SOLO el
+   botón «Confirmar» (confirmación anticipada con la misma confirmar()
+   de hoy) o el estado «Confirmado ✔» con su hora si ya confirmó. */
 function pintarServiciosLectura(c){
   if(!serviciosVista.length){ c.innerHTML = '<div class="card"><p style="font-size:17px;font-weight:800;color:var(--azul);margin:2px 0 4px">No tienes servicios especiales asignados para este día</p><p class="mini" style="margin:0">Si te asignan un servicio especial para este día, aparecerá aquí automáticamente.</p></div>'; return; }
+  const futuro = fechaVista > hoyMX();
   c.innerHTML = serviciosVista.map(s=>{
     const conf = confirmacionesVista[s.id] || {};
     const cancelado = s.monitoreo_estatus === "CANCELADO";
     let txt = "Sin confirmar", cls = "";
     if(cancelado){ txt = "Cancelado por Monitoreo"; cls = "cancelado"; }
     else if(conf.SALIDA){ txt = "Salida confirmada"; cls = "ok"; }
-    else if(conf.ENTRADA){ txt = "Entrada confirmada"; cls = "ok"; }
+    else if(conf.ENTRADA){ txt = futuro ? "Confirmado ✔" : "Entrada confirmada"; cls = "ok"; }
     const com = comentarioDe(s);
+    /* Confirmación anticipada: SOLO días futuros, SOLO el botón «Confirmar»
+       (o la leyenda de confirmado con su hora). Pasados: nada. */
+    let accion = "";
+    if(futuro && !cancelado){
+      if(!conf.ENTRADA && !conf.SALIDA)
+        accion = `<button class="b-azul principal" onclick="confirmar('${s.id}','ENTRADA',this)">Confirmar</button>`;
+      else if(conf.ENTRADA)
+        accion = `<p class="mini" style="margin:10px 0 0">✔ Confirmado el ${fechaHoraCorta(conf.ENTRADA.fecha_hora)} · Los botones de recorrido se activan el día del servicio.</p>`;
+    }
     return `<div class="card">
       <div class="fila"><span class="folio">Folio ${s.folio} · ${s.cliente||""}</span><span class="estado ${cls}">${txt}</span></div>
       <p style="margin:8px 0 2px"><strong>${s.origen||""}</strong> → <strong>${s.destino||""}</strong></p>
       <p class="mini" style="margin:2px 0">Inicio ${s.hora_inicio_prog||"—"} · Regreso ${s.hora_regreso_prog||"—"} · ${s.tipo_unidad||""} ${s.placas?("· "+s.placas):""} ${s.unidad_texto?("· Unidad "+s.unidad_texto):""}</p>
       ${s.monitoreo_estatus && !cancelado ? `<p class="mon-mini" style="margin:2px 0">Monitoreo: ${esc(s.monitoreo_estatus)}</p>` : ""}
       ${com ? `<div class="comentario">💬 <strong>Comentario del cliente:</strong> ${esc(com)}</div>` : ""}
-      <p class="mini" style="margin:8px 0 0">👀 Solo consulta: este día no es hoy.</p>
+      ${accion}
+      <p class="mini" style="margin:8px 0 0">${futuro ? "Puedes confirmar tu servicio desde hoy; el recorrido se trabaja el día del servicio." : "👀 Solo consulta: este día no es hoy."}</p>
     </div>`;
   }).join("");
 }
 function pintarServicios(){
   const c = $("lista-servicios");
-  if(!esDiaHoy()){ pintarServiciosLectura(c); return; }   // otro día: solo lectura
+  if(!esDiaHoy()){ pintarServiciosLectura(c); return; }   // otro día: lectura (futuro: + botón Confirmar)
   if(!serviciosHoy.length){ c.innerHTML = '<div class="card"><p style="font-size:17px;font-weight:800;color:var(--azul);margin:2px 0 4px">Hoy no tienes servicios especiales asignados</p><p class="mini" style="margin:0">Cuando te asignen un servicio especial, aparecerá aquí automáticamente.</p></div>'; return; }
   c.innerHTML = serviciosHoy.map(s=>{
     const conf = confirmaciones[s.id] || {};
@@ -971,8 +1001,13 @@ function bloquearBoton(btn, texto){
 async function confirmar(servicioId, tipo, btn){
   const soltar = bloquearBoton(btn, "⏳ Registrando…");
   if(!soltar) return;   // segundo clic: se ignora
-  if(confirmaciones[servicioId] && confirmaciones[servicioId][tipo]){ soltar(); return; }  // ya confirmado: sin duplicar
-  const s = serviciosHoy.find(x=>x.id===servicioId);
+  /* La MISMA función sirve a la vista de hoy y a la confirmación anticipada
+     de un día futuro: la guarda anti-duplicado y la búsqueda del servicio
+     consultan también los mapas de la vista (serviciosVista). */
+  const yaConf = (confirmaciones[servicioId] && confirmaciones[servicioId][tipo])
+              || (confirmacionesVista[servicioId] && confirmacionesVista[servicioId][tipo]);
+  if(yaConf){ soltar(); return; }  // ya confirmado: sin duplicar
+  const s = serviciosHoy.find(x=>x.id===servicioId) || serviciosVista.find(x=>x.id===servicioId);
   if(s && s.monitoreo_estatus === "CANCELADO"){ soltar(); msg("Este servicio fue cancelado por Monitoreo."); return; }
   let lat=null, lng=null;
   try{ const p = await posicion(); lat=p.coords.latitude; lng=p.coords.longitude; }catch(e){}
@@ -983,10 +1018,13 @@ async function confirmar(servicioId, tipo, btn){
     msg("Sin conexión: no se pudo confirmar. Inténtalo de nuevo.");
     return;
   }
-  // Éxito: el botón queda bloqueado; cargarHoy() repinta la tarjeta ya confirmada.
+  // Éxito: el botón queda bloqueado; se repinta la vista en pantalla ya
+  // confirmada (hoy con cargarHoy(); un día futuro recargando ESE día,
+  // sin regresar al operador a la vista de hoy).
   celebrar("¡Listo!", tipo==="ENTRADA" ? "Entrada confirmada ✅" : "Salida confirmada ✅");
   await sumarPuntosConfirmacion(servicioId, tipo);
-  await cargarHoy(); cargarCiclo(); cargarEstrellas();
+  if(esDiaHoy()) await cargarHoy(); else await cargarDia(fechaVista);
+  cargarCiclo(); cargarEstrellas();
 }
 /* Puntos por confirmar: +10, y +10 extra si es ANTES del hito programado.
    Estrella: +1 si la confirmación es ANTES del hito (reglas al inicio). */
@@ -995,7 +1033,7 @@ async function sumarPuntosConfirmacion(servicioId, tipo){
     const ref = servicioId + ":" + tipo;
     const ya = await sb(`puntos?operador_nomina=eq.${yo.nomina}&concepto=eq.CONFIRMACION&referencia=eq.${encodeURIComponent(ref)}&select=id`);
     if(ya && ya.length) return;
-    const s = serviciosHoy.find(x=>x.id===servicioId);
+    const s = serviciosHoy.find(x=>x.id===servicioId) || serviciosVista.find(x=>x.id===servicioId);
     const temprana = confirmacionTemprana(s, tipo);
     const pts = 10 + (temprana ? 10 : 0);
     await sb("puntos", {method:"POST", prefer:"return=minimal",
@@ -2088,7 +2126,7 @@ const AYUDA_TEMAS = [
     pasos:[
       "Arriba de «Mis servicios», toca el botón «Mañana».",
       "Ahí ves tus servicios de mañana; para otro día, elige la fecha en el calendario.",
-      "Esos días son SOLO CONSULTA: se ven, pero los botones para trabajar solo salen el mero día.",
+      "En un día futuro SÍ puedes tocar «Confirmar» para confirmar tu servicio desde hoy; los botones de recorrido salen el mero día.",
       "Para trabajar, toca el botón «Hoy»."
     ] },
   { id:"trivia", chip:"¿Qué es la trivia diaria?",
