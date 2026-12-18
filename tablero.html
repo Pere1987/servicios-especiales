@@ -55,6 +55,14 @@
   /* Histórico de ingresos: botones rápidos y conteo por operador */
   .btn-rapido{padding:7px 12px;font-size:13px;background:#eef4fa;color:var(--azul);border:1.5px solid var(--azul);margin:0 4px 4px 0}
   .hist-op{border-left:6px solid var(--azul2);background:#eef4fa;border-radius:8px;padding:6px 12px;margin-top:6px;font-size:13.5px}
+  /* Mapa en vivo: unidades con tramo abierto, moviéndose */
+  #mapa-vivo{height:400px;border-radius:10px;border:1px solid #b9c6d0;background:#dfe9f2}
+  .vivo-marca{background:transparent;border:0}
+  .vivo-pin{transform:translate(-50%,-100%);background:#fff;border:2px solid var(--azul2);border-radius:16px;padding:2px 8px;font-size:12px;font-weight:bold;color:var(--azul);white-space:nowrap;box-shadow:0 1px 5px rgba(0,0,0,.35);text-align:center;line-height:1.3}
+  .vivo-pin .cam{font-size:15px}
+  .vivo-sin{opacity:.45;filter:grayscale(.85)}
+  .vivo-item{border-left:6px solid var(--azul2);background:#eef4fa;border-radius:8px;padding:8px 12px;margin-top:8px;font-size:13.5px}
+  .vivo-item.sin{border-left-color:#9aa7b1;background:#f1f3f5;color:var(--gris)}
   /* Operador del Mes en el tablero */
   .mes-flex{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
   .mes-flex img{width:140px;height:140px;object-fit:cover;border-radius:50%;border:4px solid var(--amarillo)}
@@ -105,6 +113,11 @@
       <p class="mini" id="hist-resumen" style="margin:8px 0 0"></p>
       <div id="hist-conteos"></div>
       <div id="hist-lista"><p class="mini">Elige un rango y toca «Ver histórico».</p></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">🗺️ Mapa en vivo — unidades en servicio <button id="btn-centrar-vivo" onclick="centrarMapaVivo()" style="float:right;padding:7px 14px;font-size:13.5px">🎯 Centrar en las unidades</button></h3>
+      <div id="mapa-vivo"></div>
+      <div id="vivo-lista"><p class="mini">—</p></div>
     </div>
     <div class="card oculto" id="card-premios">
       <h3 style="margin-top:0">🎁 Premios por estrellas</h3>
@@ -470,6 +483,7 @@ function descargarHistoricoCSV(){
 }
 async function cargar(){
   cargarIngresos();   // panel y alertas de ingresos (corre en cada refresco de 30 s)
+  cargarMapaVivo();   // mapa en vivo de unidades en recorrido (mismo refresco de 30 s)
   const fecha = $("in-fecha").value || hoyMX();
   // Emergencias sin atender: banner fijo arriba (paleta SETTEPI)
   try{
@@ -716,6 +730,131 @@ async function verRuta(servicioId){
   }
 }
 function cerrarRuta(){ $("card-ruta").classList.add("oculto"); }
+
+/* ---------- mapa en vivo: unidades con tramo ABIERTO, moviéndose ----------
+   Panel «🗺️ Mapa en vivo — unidades en servicio» (petición de Hector,
+   2026-12-17 21:57): por cada tramo abierto (de hoy o de cualquier día, por
+   si quedó abierto) se dibuja la ESTELA completa del tramo (puntos_gps) y un
+   marcador 🚐 con la placa en su ÚLTIMO punto. Se refresca con el cargar()
+   de cada 30 s: las capas se ACTUALIZAN en su lugar (setLatLng /
+   setLatLngs), así el marcador se mueve y la estela crece SIN tocar el
+   centro/zoom que el admin haya dejado (solo se encuadra solo la primera
+   vez que hay unidades, o con el botón «Centrar en las unidades»).
+   Sin señal: último punto con más de 5 min → marcador atenuado y aviso
+   «sin señal hace X min» en el popup y en la lista bajo el mapa. */
+let mapaVivo = null, vivoCapas = {}, vivoEncuadrado = false;
+function haceCuanto(ts){
+  const min = Math.max(0, Math.floor((Date.now() - new Date(ts).getTime()) / 60000));
+  if(min < 1) return "ahorita";
+  if(min < 60) return `hace ${min} min`;
+  const h = Math.floor(min / 60), m = min % 60;
+  return `hace ${h} h` + (m ? ` ${m} min` : "");
+}
+function iconoVivo(etiqueta, sin){
+  return L.divIcon({className:"vivo-marca",
+    html:`<div class="vivo-pin${sin ? " vivo-sin" : ""}"><span class="cam">🚐</span> ${esc(etiqueta)}</div>`,
+    iconSize:null, iconAnchor:[0,0]});
+}
+function nombreVivo(u){
+  return (u.s && u.s.operador_nombre) || (u.t.operadores || {}).nombre || u.t.nomina || "—";
+}
+function popupVivo(u){
+  const p = u.ultimo;
+  let h = `<strong>🚐 ${esc(nombreVivo(u))}</strong>`;
+  if(u.s) h += `<br>Folio ${u.s.folio} · ${esc(u.s.cliente || "")}`;
+  h += `<br>${esc(NOMBRE_TRAMO(u.t))}`;
+  if(p){
+    h += `<br>Velocidad: <strong>${p.velocidad != null ? Math.round(Number(p.velocidad)) : "—"} km/h</strong>`;
+    h += `<br>Último punto: ${horaMX(p.fecha_hora)}`;
+    if(u.sin) h += `<br>⚠️ <strong>Sin señal ${haceCuanto(p.fecha_hora)}</strong>`;
+  }
+  return h;
+}
+async function cargarMapaVivo(){
+  const lista = $("vivo-lista");
+  try{
+    const abiertos = await sb(`tramos?estado=eq.ABIERTO&order=inicio_ts.asc&select=*,operadores(nombre)`) || [];
+    // Servicios ligados (folio, cliente, placas) de los tramos abiertos
+    const servPor = {};
+    const sids = [...new Set(abiertos.map(t=>t.servicio_id).filter(Boolean))];
+    if(sids.length){
+      const ss = await sb(`servicios?id=in.(${sids.join(",")})&select=id,folio,cliente,operador_nombre,placas,nomina`) || [];
+      for(const s of ss) servPor[s.id] = s;
+    }
+    const unidades = [], sinPuntos = [];
+    for(const t of abiertos){
+      const pts = await puntosDeTramo(t.id);   // estela completa del tramo, ascendente
+      const s = servPor[t.servicio_id] || null;
+      if(!pts.length){ sinPuntos.push({t, s}); continue; }
+      const ultimo = pts[pts.length - 1];
+      const sin = (Date.now() - new Date(ultimo.fecha_hora).getTime()) > 5 * 60 * 1000;
+      unidades.push({t, s, pts, ultimo, sin});
+    }
+    await asegurarLeaflet();
+    if(!mapaVivo){
+      mapaVivo = L.map("mapa-vivo").setView([19.0413, -98.2062], 11);   // Puebla
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"&copy; OpenStreetMap"}).addTo(mapaVivo);
+      setTimeout(()=>{ try{ mapaVivo.invalidateSize(); }catch(e){} }, 300);
+    }
+    // Actualizar capas en su lugar: el marcador se mueve y la estela crece,
+    // sin tocar el centro/zoom que el admin haya dejado.
+    const vistos = new Set();
+    for(const u of unidades){
+      const latlngs = u.pts.map(p=>[Number(p.lat), Number(p.lng)]);
+      const ll = latlngs[latlngs.length - 1];
+      const etiqueta = (u.s && u.s.placas) || "S/P";
+      let capa = vivoCapas[u.t.id];
+      if(!capa){
+        capa = {
+          linea: L.polyline(latlngs, {color: COLOR_TRAMO(u.t), weight:4, opacity:.85}).addTo(mapaVivo),
+          marca: L.marker(ll, {icon: iconoVivo(etiqueta, u.sin)}).addTo(mapaVivo)
+        };
+        vivoCapas[u.t.id] = capa;
+      }else{
+        capa.linea.setLatLngs(latlngs);
+        capa.linea.setStyle({color: COLOR_TRAMO(u.t)});
+        capa.marca.setLatLng(ll);
+        capa.marca.setIcon(iconoVivo(etiqueta, u.sin));
+      }
+      if(capa.marca.getPopup()) capa.marca.setPopupContent(popupVivo(u));
+      else capa.marca.bindPopup(popupVivo(u));
+      vistos.add(u.t.id);
+    }
+    // Quitar capas de tramos que ya se cerraron
+    for(const id of Object.keys(vivoCapas)){
+      if(!vistos.has(id)){
+        mapaVivo.removeLayer(vivoCapas[id].linea);
+        mapaVivo.removeLayer(vivoCapas[id].marca);
+        delete vivoCapas[id];
+      }
+    }
+    // Encuadre automático SOLO la primera vez que hay unidades en pantalla
+    if(!vivoEncuadrado && unidades.length){
+      vivoEncuadrado = true;
+      mapaVivo.fitBounds(unidades.map(u=>[Number(u.ultimo.lat), Number(u.ultimo.lng)]), {padding:[30,30]});
+    }
+    // Lista breve bajo el mapa (la más reciente primero)
+    const ordenadas = unidades.slice().sort((a,b)=> new Date(b.ultimo.fecha_hora) - new Date(a.ultimo.fecha_hora));
+    let html = ordenadas.map(u=>{
+      const vel = u.ultimo.velocidad != null ? Math.round(Number(u.ultimo.velocidad)) : "—";
+      return `<div class="vivo-item${u.sin ? " sin" : ""}">🚐 <strong>${esc(nombreVivo(u))}</strong>${u.s ? ` · Folio ${u.s.folio} · ${esc(u.s.cliente || "")}` : ""} · últ. velocidad <strong>${vel} km/h</strong> · último punto ${horaMX(u.ultimo.fecha_hora)} (${haceCuanto(u.ultimo.fecha_hora)})${u.sin ? ` · ⚠️ <strong>sin señal ${haceCuanto(u.ultimo.fecha_hora)}</strong>` : ""}</div>`;
+    }).join("");
+    for(const u of sinPuntos){
+      html += `<div class="vivo-item sin">🚐 <strong>${esc(nombreVivo(u))}</strong>${u.s ? ` · Folio ${u.s.folio} · ${esc(u.s.cliente || "")}` : ""} · tramo abierto desde ${horaMX(u.t.inicio_ts)} · aún sin puntos GPS</div>`;
+    }
+    lista.innerHTML = (unidades.length || sinPuntos.length)
+      ? html
+      : '<p class="mini">Sin unidades en recorrido en este momento.</p>';
+  }catch(e){
+    lista.innerHTML = '<p class="mini">No se pudo cargar el mapa en vivo; se reintenta en 30 s.</p>';
+  }
+}
+function centrarMapaVivo(){
+  if(!mapaVivo){ cargarMapaVivo(); return; }
+  const pts = Object.values(vivoCapas).map(c=>c.marca.getLatLng());
+  if(pts.length) mapaVivo.fitBounds(pts, {padding:[30,30]});
+  else mapaVivo.setView([19.0413, -98.2062], 11);   // Puebla
+}
 
 /* ---------- descarga de servicios por rango (CSV para Excel) ---------- */
 function csvCel(v){ return '"' + String(v ?? "").replace(/"/g,'""') + '"'; }
