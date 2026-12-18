@@ -8,46 +8,126 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0b3d66">
 <style>
-  :root{--azul:#0b3d66;--amarillo:#f5b301;--fondo:#f2f5f8;--ok:#1e7d32;--gris:#5b6b7a}
-  *{box-sizing:border-box} body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--fondo);color:#12212e}
-  header{background:var(--azul);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}
-  header h1{margin:0;font-size:19px} header .sub{font-size:13px;opacity:.85}
-  main{max-width:640px;margin:0 auto;padding:14px}
-  .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-  .folio{font-weight:bold;color:var(--azul);font-size:17px}
-  .estado{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:bold;background:#e3ecf3;color:var(--azul)}
-  .estado.ok{background:#e0f2e4;color:var(--ok)} .estado.ruta{background:#fff3cd;color:#7a5b00}
-  button{display:block;width:100%;padding:13px;border:0;border-radius:10px;font-size:16px;font-weight:bold;margin-top:9px;cursor:pointer}
-  .b-azul{background:var(--azul);color:#fff} .b-amarillo{background:var(--amarillo);color:#12212e}
-  .b-verde{background:var(--ok);color:#fff} .b-gris{background:#e3ecf3;color:var(--azul)} .b-rojo{background:#b3261e;color:#fff}
-  button:disabled{opacity:.45}
-  input,select{width:100%;padding:12px;font-size:16px;border:1px solid #b9c6d0;border-radius:10px;margin-top:6px;background:#fff}
-  label{font-size:13px;font-weight:bold;color:var(--gris);display:block;margin-top:10px}
-  .aviso{background:#fff3cd;border:1.5px solid var(--amarillo);border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:12px}
-  .tramo-abierto{background:#e0f2e4;border:1.5px solid var(--ok)}
-  .mini{font-size:13px;color:var(--gris)} .fila{display:flex;justify-content:space-between;gap:8px}
-  a.mapa{color:var(--azul);font-weight:bold}
-  .oculto{display:none} .tabs{display:flex;gap:8px;margin-bottom:12px}
-  .tabs button{margin:0;background:#fff;color:var(--azul);border:1.5px solid var(--azul)}
+  :root{
+    --azul:#0b3d66; --azul2:#0f5b96; --azul3:#1273bd;
+    --naranja:#ff7a00; --amarillo:#f5b301;
+    --fondo:#eef3f8; --ok:#1e9e42; --ok-osc:#146c2e;
+    --gris:#54687a; --rojo:#c62828;
+    --sombra:0 6px 18px rgba(11,61,102,.13);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:"Segoe UI",Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#e6eff7 0,#f4f7fa 340px);color:#10222f;min-height:100vh}
+
+  /* ---------- encabezado ---------- */
+  header{background:linear-gradient(120deg,var(--azul) 0%,var(--azul2) 68%,var(--azul3) 100%);color:#fff;padding:16px 16px 18px;position:sticky;top:0;z-index:5;box-shadow:0 4px 14px rgba(11,61,102,.35);border-bottom:4px solid var(--naranja)}
+  .marca{display:flex;align-items:center;gap:12px;max-width:640px;margin:0 auto}
+  .logo{display:flex;align-items:center;justify-content:center;width:46px;height:46px;flex:0 0 46px;border-radius:13px;background:linear-gradient(145deg,var(--amarillo),var(--naranja));color:#fff;font-size:26px;font-weight:900;text-shadow:0 1px 2px rgba(0,0,0,.3);box-shadow:0 3px 8px rgba(0,0,0,.25)}
+  header h1{margin:0;font-size:21px;line-height:1.15;letter-spacing:.2px}
+  header .sub{font-size:13.5px;opacity:.92;margin-top:2px;font-weight:600}
+  .bus{margin-left:auto;font-size:34px;line-height:1;animation:flota 3.2s ease-in-out infinite}
+
+  main{max-width:640px;margin:0 auto;padding:16px 14px 28px}
+  h3{font-size:19px;color:var(--azul)}
+  h4{color:var(--azul)}
+
+  /* ---------- animaciones (suaves, solo pantalla quieta) ---------- */
+  @keyframes entra{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes flota{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  @keyframes pulso{0%{box-shadow:0 0 0 0 rgba(255,122,0,.55)}70%{box-shadow:0 0 0 13px rgba(255,122,0,0)}100%{box-shadow:0 0 0 0 rgba(255,122,0,0)}}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+  /* ---------- tarjetas ---------- */
+  .card{background:#fff;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:var(--sombra);border:1px solid #e2ebf2;animation:entra .45s ease both}
+  #lista-servicios .card{border-top:5px solid var(--azul2)}
+  #lista-servicios .card:nth-child(2){animation-delay:.07s}
+  #lista-servicios .card:nth-child(3){animation-delay:.14s}
+  #lista-servicios .card:nth-child(4){animation-delay:.21s}
+  #lista-servicios .card:nth-child(5){animation-delay:.28s}
+  #lista-servicios .card:nth-child(6){animation-delay:.35s}
+  .folio{font-weight:800;color:var(--azul);font-size:17.5px}
+  .fila{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .mini{font-size:13.5px;color:var(--gris);line-height:1.45}
+
+  /* ---------- pastilla de estado ---------- */
+  .estado{display:inline-block;padding:4px 11px;border-radius:20px;font-size:12.5px;font-weight:800;white-space:nowrap;background:#ffe9d6;color:#b35c00;border:1.5px solid var(--naranja)}
+  .estado::before{content:"⏳ "}
+  .estado.ok{background:#e2f6e8;color:var(--ok-osc);border-color:var(--ok)}
+  .estado.ok::before{content:"✅ "}
+  .estado.ruta{background:#fff3cd;color:#7a5b00;border-color:var(--amarillo)}
+  .estado.ruta::before{content:"🛣️ "}
+
+  /* ---------- botones grandes táctiles ---------- */
+  button{display:block;width:100%;padding:16px 14px;border:0;border-radius:14px;font-size:17px;font-weight:800;margin-top:10px;cursor:pointer;letter-spacing:.2px;box-shadow:0 3px 8px rgba(11,61,102,.18);transition:transform .12s ease,filter .12s ease}
+  button:active{transform:scale(.98)}
+  .b-azul{background:linear-gradient(180deg,var(--azul2),var(--azul));color:#fff}
+  .b-amarillo{background:linear-gradient(180deg,#ffc61a,var(--amarillo));color:#231a00}
+  .b-verde{background:linear-gradient(180deg,#27ae52,var(--ok));color:#fff}
+  .b-gris{background:#e7eef4;color:var(--azul)}
+  .b-rojo{background:linear-gradient(180deg,#d63a30,var(--rojo));color:#fff}
+  button:disabled{opacity:.6;box-shadow:none;background:#e2f6e8;color:var(--ok-osc)}
+  /* Confirmación pendiente = pulso que llama la atención */
+  #lista-servicios button.b-azul:not(:disabled){animation:pulso 1.8s ease-out infinite}
+  .b-verde::before{content:"📍 "}
+  .b-rojo::before{content:"⏹️ "}
+  #btn-desp::before{content:"🧭 "}
+
+  /* ---------- formularios ---------- */
+  input,select{width:100%;padding:15px 14px;font-size:17px;border:2px solid #b9c9d6;border-radius:14px;margin-top:6px;background:#fff;color:#10222f}
+  input:focus,select:focus{outline:none;border-color:var(--azul2);box-shadow:0 0 0 3px rgba(15,91,150,.18)}
+  label{font-size:14px;font-weight:800;color:var(--azul);display:block;margin-top:14px}
+
+  /* ---------- aviso GPS / tramo en curso / mensajes ---------- */
+  .aviso{background:linear-gradient(180deg,#fff6d8,#ffedb5);border:2px solid var(--amarillo);border-radius:16px;padding:13px 15px;font-size:14.5px;line-height:1.45;margin-bottom:14px;box-shadow:0 3px 10px rgba(245,179,1,.25);animation:entra .45s ease both}
+  .tramo-abierto{background:linear-gradient(180deg,#e9f9ee,#d8f3e0);border:2px solid var(--ok)}
+  .tramo-abierto strong{color:var(--ok-osc);font-size:16.5px}
+  a.mapa{color:var(--azul2);font-weight:800;text-decoration:none}
+  a.mapa::before{content:"🗺️ "}
+  #msg{font-size:15px;font-weight:800;color:var(--ok-osc)}
+  #msg:not(:empty){background:#e2f6e8;border:1.5px solid var(--ok);border-radius:12px;padding:11px 13px;margin:0 0 12px;animation:entra .3s ease both}
+
+  /* ---------- pestañas ---------- */
+  .oculto{display:none}
+  .tabs{display:flex;gap:8px;margin-bottom:14px}
+  .tabs button{margin:0;background:#fff;color:var(--azul);border:2px solid var(--azul);box-shadow:none;padding:12px;font-size:15.5px}
   .tabs button.act{background:var(--azul);color:#fff}
-  #msg{font-size:14px;min-height:20px;margin:8px 0;color:var(--ok);font-weight:bold}
+  #vista-hoy>h3::before{content:"🗓️ "}
+  #vista-hist>h3::before{content:"📚 "}
+
+  /* ---------- login ---------- */
+  .login-card{border-top:6px solid var(--naranja);padding:22px 18px 18px}
+  .hero{text-align:center;font-size:64px;line-height:1.1;padding:4px 0 0}
+  .hero-emoji{display:inline-block;animation:flota 3s ease-in-out infinite;filter:drop-shadow(0 6px 8px rgba(11,61,102,.25))}
+  .login-titulo{font-size:20px;font-weight:800;color:var(--azul);text-align:center;margin:10px 0 2px;line-height:1.35}
+  #btn-login{font-size:19px;padding:18px 14px;margin-top:20px;animation:pulso 2.2s ease-out infinite}
+  #btn-login::before{content:"🔑 "}
+  #login-msg{color:var(--rojo);font-weight:700;font-size:14.5px;text-align:center}
+  .ayuda{text-align:center;margin-top:10px}
 </style>
 </head>
 <body>
 <header>
-  <h1>Servicios Especiales</h1>
-  <div class="sub" id="quien">SETTEPI DE ORIENTE</div>
+  <div class="marca">
+    <span class="logo" aria-hidden="true">S</span>
+    <div>
+      <h1>Servicios Especiales</h1>
+      <div class="sub" id="quien">SETTEPI DE ORIENTE</div>
+    </div>
+    <span class="bus" aria-hidden="true">🚐</span>
+  </div>
 </header>
 <main>
   <!-- LOGIN -->
-  <section id="vista-login" class="card">
-    <p><strong>Entra con tu nómina y tu teléfono</strong></p>
+  <section id="vista-login" class="card login-card">
+    <div class="hero" aria-hidden="true"><span class="hero-emoji">🚍</span></div>
+    <p class="login-titulo">¡Hola! 👋<br>Entra con tu nómina y tu teléfono</p>
     <label>Número de nómina</label>
     <input id="in-nomina" inputmode="numeric" autocomplete="username" placeholder="Ej. 21112345">
     <label>Teléfono personal (10 dígitos)</label>
     <input id="in-telefono" inputmode="tel" autocomplete="tel" placeholder="Ej. 2211234567">
     <button class="b-azul" id="btn-login">Entrar</button>
     <p class="mini" id="login-msg"></p>
+    <p class="mini ayuda">Solo necesitas tu nómina y el teléfono personal que tienes registrado en SETTEPI. Tu sesión se recuerda en este teléfono: la próxima vez entras directo. ✅</p>
   </section>
 
   <!-- APP -->
