@@ -199,7 +199,13 @@
   #vel-overlay .odo strong{color:#fff;font-size:21px}
   #vel-overlay .vel-datos{color:#cfe2f5;text-align:center}
   #btn-vel{margin-top:auto;font-size:21.5px;padding:22px 16px;width:100%;max-width:430px}
-  #btn-sos-vel{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:52px;height:52px;border-radius:50%;background:linear-gradient(180deg,#d63a30,var(--rojo));color:#fff;font-size:24px;padding:0;margin:0;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+  /* 🆘 de la pantalla de velocidad: barra completa HASTA ABAJO, debajo del
+     botón del siguiente paso (Hector, 2026-12-18: «el botón de emergencia
+     colócalo hasta abajo» también en esta pantalla; antes era un círculo
+     en la esquina superior). Mismo doble toque y mismo estado «armado»
+     que el 🆘 de la pantalla principal. */
+  #btn-sos-vel{width:100%;max-width:430px;margin:12px 0 0;background:linear-gradient(180deg,#d63a30,var(--rojo));color:#fff;font-size:19px;padding:15px 14px;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+  #btn-sos-vel.armado{background:linear-gradient(180deg,#ffb300,#f57f17);color:#231a00;animation:pulso 1s ease-out infinite}
 
   /* ---------- alerta de exceso de velocidad (advertencia, no bloquea) ---------- */
   #exceso-banner{position:fixed;top:0;left:0;right:0;z-index:90;background:linear-gradient(180deg,#ffca28,var(--naranja));color:#231a00;text-align:center;padding:16px 14px calc(14px + env(safe-area-inset-top));box-shadow:0 8px 24px rgba(0,0,0,.4);cursor:pointer;animation:entra .25s ease both}
@@ -448,6 +454,7 @@
           <label>¿De qué servicio especial es?</label>
           <div class="chips" id="d-servicio"></div>
         </div>
+        <p class="mini oculto" id="desp-resumen" style="margin:10px 0 0"></p>
         <button class="b-amarillo inactivo" id="btn-desp" disabled>Iniciar desplazamiento</button>
       </div>
     </div>
@@ -471,15 +478,16 @@
 
 <!-- PANTALLA DE VELOCIDAD (sobrepuesta: aparece al iniciar cualquier tramo,
      desde el primer «inicio de recorrido»; velocímetro enorme, km y límite,
-     y abajo UN solo botón grande con el siguiente paso del flujo) -->
+     abajo el botón grande con el siguiente paso del flujo y HASTA ABAJO
+     la barra 🆘 EMERGENCIA, igual que en la pantalla principal) -->
 <div id="vel-overlay" class="oculto">
-  <button id="btn-sos-vel" type="button" aria-label="Emergencia">🆘</button>
   <p class="vel-nombre" id="vel-nombre">Recorrido en curso</p>
   <div class="velocimetro" id="velocimetro"><span class="vel-num" id="vel-actual">0</span><span class="vel-unidad">km/h</span></div>
   <p class="vel-lim">Límite de este servicio: <strong id="vel-limite">—</strong> km/h</p>
   <p class="odo">🛣️ Llevas <strong id="odo-tramo">0.0</strong> km de este tramo<span id="odo-servicio"></span></p>
   <p class="mini vel-datos" id="tramo-datos">Registrando GPS cada minuto…</p>
   <button class="b-verde" id="btn-vel" type="button">Terminar tramo</button>
+  <button id="btn-sos-vel" type="button">🆘 EMERGENCIA</button>
 </div>
 
 <!-- ALERTA DE MONITOREO (pantalla completa, colores SETTEPI) -->
@@ -1332,6 +1340,29 @@ function pintarDesp(){
   const btn = $("btn-desp");
   btn.disabled = !valido;
   btn.classList.toggle("inactivo", !valido);
+  /* El botón LEE la ruta elegida (Hector, 2026-12-18, al ver la captura:
+     «¿a dónde o de dónde?»): con origen y destino elegidos el texto es
+     «Iniciar desplazamiento: Casa → Servicio especial · Folio 1196 ·
+     FABIOLA» — el folio y el cliente van pegados al extremo que sea
+     ESPECIAL cuando hay un servicio elegido en el paso 3. Sin la ruta
+     completa queda el texto simple, y el renglón #desp-resumen le dice
+     qué lleva y qué le falta. Solo cambia el TEXTO: la lógica de inicio
+     del tramo (iniciarDesplazamiento) no se tocó. */
+  const sSel = desp.servicio ? serviciosHoy.find(s=>s.id===desp.servicio) : null;
+  const etq = (tipo)=>{
+    let t = PUNTO_TXT[tipo] || tipo;
+    if(tipo === "ESPECIAL" && sSel) t += ` · Folio ${sSel.folio}${sSel.cliente ? " · " + sSel.cliente : ""}`;
+    return t;
+  };
+  btn.textContent = valido ? `Iniciar desplazamiento: ${etq(desp.origen)} → ${etq(desp.destino)}` : "Iniciar desplazamiento";
+  const res = $("desp-resumen");
+  if(desp.origen){
+    res.textContent = `De: ${etq(desp.origen)} · A: ${desp.destino ? etq(desp.destino) : "elige a dónde vas"}`;
+    res.classList.remove("oculto");
+  }else{
+    res.textContent = "";
+    res.classList.add("oculto");
+  }
 }
 function elegirDesp(grupo, valor){
   if(grupo === "origen"){
@@ -2442,9 +2473,14 @@ async function enteradoAlerta(){
 function toqueSOS(){
   if(!sosArmado){
     sosArmado = true;
-    const b = $("btn-sos");
-    b.classList.add("armado");
-    b.textContent = "⚠️ ¿Confirmas la emergencia? Toca de nuevo";
+    // El estado «armado» se pinta en los DOS botones 🆘 (el de la pantalla
+    // principal y el de la pantalla de velocidad): el operador confirma
+    // sobre el que está viendo, que ahora va hasta abajo en ambas.
+    for(const id of ["btn-sos","btn-sos-vel"]){
+      const b = $(id);
+      b.classList.add("armado");
+      b.textContent = "⚠️ ¿Confirmas la emergencia? Toca de nuevo";
+    }
     if(navigator.vibrate) navigator.vibrate(120);
     sosTimer = setTimeout(desarmarSOS, 6000);
     return;
@@ -2455,9 +2491,11 @@ function toqueSOS(){
 }
 function desarmarSOS(){
   sosArmado = false;
-  const b = $("btn-sos");
-  b.classList.remove("armado");
-  b.textContent = "🆘 EMERGENCIA";
+  for(const id of ["btn-sos","btn-sos-vel"]){
+    const b = $(id);
+    b.classList.remove("armado");
+    b.textContent = "🆘 EMERGENCIA";
+  }
 }
 async function registrarEmergencia(){
   let lat = ultimoGPS ? ultimoGPS.lat : (ultimoPunto ? ultimoPunto.lat : null);
