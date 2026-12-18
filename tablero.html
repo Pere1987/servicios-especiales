@@ -56,13 +56,30 @@
   .btn-rapido{padding:7px 12px;font-size:13px;background:#eef4fa;color:var(--azul);border:1.5px solid var(--azul);margin:0 4px 4px 0}
   .hist-op{border-left:6px solid var(--azul2);background:#eef4fa;border-radius:8px;padding:6px 12px;margin-top:6px;font-size:13.5px}
   /* Mapa en vivo: unidades con tramo abierto, moviéndose */
+  .vivo-wrap{position:relative}
   #mapa-vivo{height:400px;border-radius:10px;border:1px solid #b9c6d0;background:#dfe9f2}
   .vivo-marca{background:transparent;border:0}
-  .vivo-pin{transform:translate(-50%,-100%);background:#fff;border:2px solid var(--azul2);border-radius:16px;padding:2px 8px;font-size:12px;font-weight:bold;color:var(--azul);white-space:nowrap;box-shadow:0 1px 5px rgba(0,0,0,.35);text-align:center;line-height:1.3}
-  .vivo-pin .cam{font-size:15px}
+  /* Flecha de navegación azul + etiqueta con el primer nombre (diseño de
+     Hector, 2026-12-18, según su captura de referencia) */
+  .vivo-flecha{width:96px;text-align:center;line-height:1.1}
+  .vivo-flecha .arr{display:block;margin:0 auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+  .vivo-flecha .nom{display:inline-block;margin-top:1px;background:#1a73e8;color:#fff;font-size:12.5px;font-weight:bold;padding:2px 9px;border-radius:4px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35);max-width:96px;overflow:hidden;text-overflow:ellipsis}
   .vivo-sin{opacity:.45;filter:grayscale(.85)}
-  .vivo-item{border-left:6px solid var(--azul2);background:#eef4fa;border-radius:8px;padding:8px 12px;margin-top:8px;font-size:13.5px}
+  .vivo-item{border-left:6px solid var(--azul2);background:#eef4fa;border-radius:8px;padding:8px 12px;margin-top:8px;font-size:13.5px;cursor:pointer}
   .vivo-item.sin{border-left-color:#9aa7b1;background:#f1f3f5;color:var(--gris)}
+  /* Panel del operador sobre el mapa (como la referencia de Hector):
+     avatar/foto, nombre y sus números de hoy con cuadros de color */
+  #vivo-panel{position:absolute;top:10px;left:10px;z-index:1200;width:232px;max-width:80%;background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.3);padding:12px 14px;font-size:13.5px}
+  #vivo-panel .vp-x{position:absolute;top:6px;right:6px;background:#eef4fa;color:var(--azul);padding:3px 9px;font-size:12.5px;border-radius:8px}
+  .vp-cab{display:flex;gap:10px;align-items:center;margin:0 18px 8px 0}
+  .vp-ava{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--amarillo);flex:none;background:#eef4fa}
+  .vp-ini{width:46px;height:46px;border-radius:50%;background:var(--azul2);color:#fff;font-weight:bold;font-size:17px;display:flex;align-items:center;justify-content:center;border:2px solid var(--amarillo);flex:none}
+  .vp-nom{font-weight:bold;font-size:14.5px;line-height:1.25}
+  .vp-fila{display:flex;align-items:center;gap:8px;margin:5px 0}
+  .vp-fila i{width:14px;height:14px;border-radius:3px;flex:none}
+  .vp-fila b{margin-left:auto}
+  .vp-txt{margin:5px 0;color:#33475b}
+  .vp-txt b{color:#12212e}
   /* Operador del Mes en el tablero */
   .mes-flex{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
   .mes-flex img{width:140px;height:140px;object-fit:cover;border-radius:50%;border:4px solid var(--amarillo)}
@@ -116,7 +133,10 @@
     </div>
     <div class="card">
       <h3 style="margin-top:0">🗺️ Mapa en vivo — unidades en servicio <button id="btn-centrar-vivo" onclick="centrarMapaVivo()" style="float:right;padding:7px 14px;font-size:13.5px">🎯 Centrar en las unidades</button></h3>
-      <div id="mapa-vivo"></div>
+      <div class="vivo-wrap">
+        <div id="mapa-vivo"></div>
+        <div id="vivo-panel" class="oculto"></div>
+      </div>
       <div id="vivo-lista"><p class="mini">—</p></div>
     </div>
     <div class="card oculto" id="card-premios">
@@ -735,14 +755,19 @@ function cerrarRuta(){ $("card-ruta").classList.add("oculto"); }
    Panel «🗺️ Mapa en vivo — unidades en servicio» (petición de Hector,
    2026-12-17 21:57): por cada tramo abierto (de hoy o de cualquier día, por
    si quedó abierto) se dibuja la ESTELA completa del tramo (puntos_gps) y un
-   marcador 🚐 con la placa en su ÚLTIMO punto. Se refresca con el cargar()
-   de cada 30 s: las capas se ACTUALIZAN en su lugar (setLatLng /
-   setLatLngs), así el marcador se mueve y la estela crece SIN tocar el
-   centro/zoom que el admin haya dejado (solo se encuadra solo la primera
-   vez que hay unidades, o con el botón «Centrar en las unidades»).
+   marcador en su ÚLTIMO punto. Se refresca con el cargar() de cada 30 s:
+   las capas se ACTUALIZAN en su lugar (setLatLng / setLatLngs / setIcon),
+   así el marcador se mueve y la estela crece SIN tocar el centro/zoom que
+   el admin haya dejado (solo se encuadra solo la primera vez que hay
+   unidades, o con el botón «Centrar en las unidades»).
    Sin señal: último punto con más de 5 min → marcador atenuado y aviso
-   «sin señal hace X min» en el popup y en la lista bajo el mapa. */
-let mapaVivo = null, vivoCapas = {}, vivoEncuadrado = false;
+   «sin señal hace X min» en la lista bajo el mapa.
+   DISEÑO 2026-12-18 (captura de Hector): el marcador es una FLECHA azul
+   tipo navegación que apunta al rumbo de la estela, con ETIQUETA azul con
+   el primer nombre del operador; al tocar la flecha (o la unidad en la
+   lista) se abre el PANEL DEL OPERADOR sobre el mapa (ver cargarPanel-
+   Operador, con las definiciones de conteo). Ya no se usa popup. */
+let mapaVivo = null, vivoCapas = {}, vivoEncuadrado = false, vivoNombres = {};
 function haceCuanto(ts){
   const min = Math.max(0, Math.floor((Date.now() - new Date(ts).getTime()) / 60000));
   if(min < 1) return "ahorita";
@@ -750,26 +775,135 @@ function haceCuanto(ts){
   const h = Math.floor(min / 60), m = min % 60;
   return `hace ${h} h` + (m ? ` ${m} min` : "");
 }
-function iconoVivo(etiqueta, sin){
+/* Marcador NUEVO (diseño de Hector, 2026-12-18, según su captura): FLECHA
+   azul tipo navegación (como la de Google Maps) con una ETIQUETA azul
+   debajo con el PRIMER NOMBRE del operador («Gustavo»). La flecha gira
+   según el rumbo: `puntos_gps` no guarda heading, así que el rumbo se
+   calcula de la estela (del punto previo útil, a ≥15 m, al último punto);
+   sin dos puntos útiles, la flecha queda fija hacia arriba (0°). */
+function iconoVivo(nombre, rumbo, sin){
   return L.divIcon({className:"vivo-marca",
-    html:`<div class="vivo-pin${sin ? " vivo-sin" : ""}"><span class="cam">🚐</span> ${esc(etiqueta)}</div>`,
-    iconSize:null, iconAnchor:[0,0]});
+    html:`<div class="vivo-flecha${sin ? " vivo-sin" : ""}"><svg class="arr" width="36" height="36" viewBox="0 0 24 24" style="transform:rotate(${rumbo}deg);transform-origin:center"><path d="M12 2.5 L20.5 21 L12 17.2 L3.5 21 Z" fill="#1a73e8" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="nom">${esc(nombre)}</span></div>`,
+    iconSize:[96,58], iconAnchor:[48,18]});
+}
+/* El nombre en la base viene «PATERNO MATERNO NOMBRES»: el primer nombre
+   es la primera palabra DESPUÉS de los dos apellidos (se reusa la misma
+   derivación de apellidos del login). */
+function primerNombre(nombre){
+  const w = normTxt(nombre).split(" ").filter(Boolean);
+  if(!w.length) return "—";
+  let i = 0, j = 0;
+  [, i] = consumirApellido(w, i);    // paterno
+  [, j] = consumirApellido(w, i);    // materno
+  const nombres = w.slice(j);
+  const n = nombres.length ? nombres[0] : w[w.length - 1];
+  return n.charAt(0) + n.slice(1).toLowerCase();
+}
+function rumboDe(pts){
+  if(!pts || pts.length < 2) return 0;
+  const ult = pts[pts.length - 1];
+  for(let i = pts.length - 2; i >= 0; i--){
+    const dLat = (Number(ult.lat) - Number(pts[i].lat)) * 111320;
+    const dLng = (Number(ult.lng) - Number(pts[i].lng)) * 111320 * Math.cos(Number(ult.lat) * Math.PI / 180);
+    if(Math.hypot(dLat, dLng) >= 15){
+      let brg = Math.atan2(dLng, dLat) * 180 / Math.PI;
+      if(brg < 0) brg += 360;
+      return Math.round(brg);
+    }
+  }
+  return 0;
+}
+function tituloCase(s){
+  return String(s || "").toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+}
+function inicialesDe(nombre){
+  const w = normTxt(nombre).split(" ").filter(Boolean);
+  if(!w.length) return "?";
+  return ((w[0] || "").charAt(0) + (primerNombre(nombre) || "").charAt(0)).toUpperCase();
+}
+/* ---------- panel del operador (diseño de Hector, 2026-12-18) ----------
+   Al tocar una flecha del mapa (o una unidad de la lista bajo el mapa) se
+   abre sobre el mapa la tarjeta del operador, como en su captura: foto
+   (la de su reconocimiento del Operador del Mes, si ya la subió; si no,
+   sus iniciales), su nombre y sus números DE HOY con los colores de la
+   referencia. Definiciones de conteo (única fuente, también en ESTADO.md):
+   · Asignadas    = servicios de HOY del operador (filas de `servicios`
+                    con fecha = hoy y su nómina).
+   · Completadas  = de las asignadas, las que ya tienen confirmación de
+                    SALIDA (el paso final «Servicio especial terminado»).
+   · No completada= de las asignadas, las que Monitoreo selló CANCELADO
+                    (`servicios.monitoreo_estatus`).
+   · Pendientes   = Asignadas − Completadas − No completada.
+   · Tareas totales = tramos registrados HOY por el operador (desplaza-
+                    mientos + servicios de ida/regreso, abiertos y cerrados).
+   · Tiempo       = suma de la duración de esos tramos (el abierto cuenta
+                    hasta el momento de la consulta), «X h Y min».
+   El panel abierto se refresca solo con el cargar() de cada 30 s. */
+let panelNomina = null, panelNombre = "";
+function abrirPanelOperador(nomina, nombre){
+  panelNomina = nomina; panelNombre = nombre || vivoNombres[nomina] || "";
+  $("vivo-panel").classList.remove("oculto");
+  cargarPanelOperador();
+}
+function cerrarPanelOperador(){
+  panelNomina = null;
+  $("vivo-panel").classList.add("oculto");
+}
+async function cargarPanelOperador(){
+  const nomina = panelNomina, panel = $("vivo-panel");
+  if(!nomina || !panel) return;
+  try{
+    const hoy = hoyMX();
+    const servs = await sb(`servicios?fecha=eq.${hoy}&nomina=eq.${encodeURIComponent(nomina)}&select=*`) || [];
+    const ids = servs.map(s=>s.id);
+    let completadas = 0;
+    if(ids.length){
+      const confs = await sb(`confirmaciones?servicio_id=in.(${ids.join(",")})&tipo=eq.SALIDA&select=servicio_id`) || [];
+      completadas = new Set(confs.map(c=>c.servicio_id)).size;
+    }
+    const asignadas = servs.length;
+    const noComp = servs.filter(s=>String(s.monitoreo_estatus || "").toUpperCase() === "CANCELADO").length;
+    const pendientes = Math.max(0, asignadas - completadas - noComp);
+    const desde = hoy + "T06:00:00.000Z";   // 00:00 hora MX (UTC-6)
+    const hasta = new Date(new Date(desde).getTime() + 86400000).toISOString();
+    const tramos = await sb(`tramos?nomina=eq.${encodeURIComponent(nomina)}&inicio_ts=gte.${desde}&inicio_ts=lt.${hasta}&select=inicio_ts,fin_ts`) || [];
+    let ms = 0; const ahora = Date.now();
+    for(const t of tramos){
+      const ini = new Date(t.inicio_ts).getTime(), fin = t.fin_ts ? new Date(t.fin_ts).getTime() : ahora;
+      if(fin > ini) ms += fin - ini;
+    }
+    const totMin = Math.floor(ms / 60000);
+    const tiempo = totMin >= 60 ? `${Math.floor(totMin / 60)} h ${totMin % 60} min` : `${totMin} min`;
+    let foto = null;
+    try{
+      const rec = await sb(`reconocimientos?nomina=eq.${encodeURIComponent(nomina)}&foto=not.is.null&order=ciclo.desc&limit=1&select=foto`) || [];
+      if(rec.length) foto = rec[0].foto;
+    }catch(e){ /* la foto llega con gamificacion.sql; sin ella, iniciales */ }
+    const nombre = (servs.find(s=>s.operador_nombre) || {}).operador_nombre || panelNombre || nomina;
+    if(panelNomina !== nomina) return;   // el admin ya cambió de operador
+    panel.innerHTML = `
+      <button class="vp-x" onclick="cerrarPanelOperador()">✕</button>
+      <div class="vp-cab">
+        ${foto ? `<img class="vp-ava" src="${foto}" alt="Foto del operador">` : `<div class="vp-ini">${esc(inicialesDe(nombre))}</div>`}
+        <div><div class="vp-nom">${esc(tituloCase(nombre))}</div><div class="mini">Nómina ${esc(nomina)}</div></div>
+      </div>
+      <div class="vp-fila"><i style="background:#2196f3"></i>Asignadas: <b>${asignadas}</b></div>
+      <div class="vp-fila"><i style="background:#43a047"></i>Completadas: <b>${completadas}</b></div>
+      <div class="vp-fila"><i style="background:#ec407a"></i>No completada: <b>${noComp}</b></div>
+      <div class="vp-fila"><i style="background:#ffc107"></i>Pendientes: <b>${pendientes}</b></div>
+      <p class="vp-txt">Tareas totales: <b>${tramos.length}</b></p>
+      <p class="vp-txt">Tiempo: <b>${tiempo}</b></p>
+      <p class="mini" style="margin:6px 0 0">Números de hoy · se actualiza cada 30 s</p>`;
+  }catch(e){
+    if(panelNomina === nomina){
+      panel.innerHTML = `<button class="vp-x" onclick="cerrarPanelOperador()">✕</button><p class="mini" style="margin:4px 18px 4px 0">No se pudieron cargar los datos del operador; se reintenta en 30 s.</p>`;
+    }
+  }
 }
 function nombreVivo(u){
   return (u.s && u.s.operador_nombre) || (u.t.operadores || {}).nombre || u.t.nomina || "—";
 }
-function popupVivo(u){
-  const p = u.ultimo;
-  let h = `<strong>🚐 ${esc(nombreVivo(u))}</strong>`;
-  if(u.s) h += `<br>Folio ${u.s.folio} · ${esc(u.s.cliente || "")}`;
-  h += `<br>${esc(NOMBRE_TRAMO(u.t))}`;
-  if(p){
-    h += `<br>Velocidad: <strong>${p.velocidad != null ? Math.round(Number(p.velocidad)) : "—"} km/h</strong>`;
-    h += `<br>Último punto: ${horaMX(p.fecha_hora)}`;
-    if(u.sin) h += `<br>⚠️ <strong>Sin señal ${haceCuanto(p.fecha_hora)}</strong>`;
-  }
-  return h;
-}
+
 async function cargarMapaVivo(){
   const lista = $("vivo-lista");
   try{
@@ -800,26 +934,29 @@ async function cargarMapaVivo(){
     // sin tocar el centro/zoom que el admin haya dejado.
     const vistos = new Set();
     for(const u of unidades){
+      vivoNombres[u.t.nomina] = nombreVivo(u);
       const latlngs = u.pts.map(p=>[Number(p.lat), Number(p.lng)]);
       const ll = latlngs[latlngs.length - 1];
-      const etiqueta = (u.s && u.s.placas) || "S/P";
+      const corto = primerNombre(nombreVivo(u)), rumbo = rumboDe(u.pts);
       let capa = vivoCapas[u.t.id];
       if(!capa){
         capa = {
           linea: L.polyline(latlngs, {color: COLOR_TRAMO(u.t), weight:4, opacity:.85}).addTo(mapaVivo),
-          marca: L.marker(ll, {icon: iconoVivo(etiqueta, u.sin)}).addTo(mapaVivo)
+          marca: L.marker(ll, {icon: iconoVivo(corto, rumbo, u.sin)}).addTo(mapaVivo),
+          nomina: u.t.nomina
         };
+        // Tocar la flecha abre el panel del operador (diseño de Hector)
+        capa.marca.on("click", ()=>abrirPanelOperador(capa.nomina));
         vivoCapas[u.t.id] = capa;
       }else{
         capa.linea.setLatLngs(latlngs);
         capa.linea.setStyle({color: COLOR_TRAMO(u.t)});
         capa.marca.setLatLng(ll);
-        capa.marca.setIcon(iconoVivo(etiqueta, u.sin));
+        capa.marca.setIcon(iconoVivo(corto, rumbo, u.sin));
       }
-      if(capa.marca.getPopup()) capa.marca.setPopupContent(popupVivo(u));
-      else capa.marca.bindPopup(popupVivo(u));
       vistos.add(u.t.id);
     }
+    for(const u of sinPuntos) vivoNombres[u.t.nomina] = nombreVivo(u);
     // Quitar capas de tramos que ya se cerraron
     for(const id of Object.keys(vivoCapas)){
       if(!vistos.has(id)){
@@ -837,14 +974,16 @@ async function cargarMapaVivo(){
     const ordenadas = unidades.slice().sort((a,b)=> new Date(b.ultimo.fecha_hora) - new Date(a.ultimo.fecha_hora));
     let html = ordenadas.map(u=>{
       const vel = u.ultimo.velocidad != null ? Math.round(Number(u.ultimo.velocidad)) : "—";
-      return `<div class="vivo-item${u.sin ? " sin" : ""}">🚐 <strong>${esc(nombreVivo(u))}</strong>${u.s ? ` · Folio ${u.s.folio} · ${esc(u.s.cliente || "")}` : ""} · últ. velocidad <strong>${vel} km/h</strong> · último punto ${horaMX(u.ultimo.fecha_hora)} (${haceCuanto(u.ultimo.fecha_hora)})${u.sin ? ` · ⚠️ <strong>sin señal ${haceCuanto(u.ultimo.fecha_hora)}</strong>` : ""}</div>`;
+      return `<div class="vivo-item${u.sin ? " sin" : ""}" onclick="abrirPanelOperador('${u.t.nomina}')" title="Toca para ver el panel del operador">🚐 <strong>${esc(nombreVivo(u))}</strong>${u.s ? ` · Folio ${u.s.folio} · ${esc(u.s.cliente || "")}` : ""} · últ. velocidad <strong>${vel} km/h</strong> · último punto ${horaMX(u.ultimo.fecha_hora)} (${haceCuanto(u.ultimo.fecha_hora)})${u.sin ? ` · ⚠️ <strong>sin señal ${haceCuanto(u.ultimo.fecha_hora)}</strong>` : ""}</div>`;
     }).join("");
     for(const u of sinPuntos){
-      html += `<div class="vivo-item sin">🚐 <strong>${esc(nombreVivo(u))}</strong>${u.s ? ` · Folio ${u.s.folio} · ${esc(u.s.cliente || "")}` : ""} · tramo abierto desde ${horaMX(u.t.inicio_ts)} · aún sin puntos GPS</div>`;
+      html += `<div class="vivo-item sin" onclick="abrirPanelOperador('${u.t.nomina}')" title="Toca para ver el panel del operador">🚐 <strong>${esc(nombreVivo(u))}</strong>${u.s ? ` · Folio ${u.s.folio} · ${esc(u.s.cliente || "")}` : ""} · tramo abierto desde ${horaMX(u.t.inicio_ts)} · aún sin puntos GPS</div>`;
     }
     lista.innerHTML = (unidades.length || sinPuntos.length)
       ? html
       : '<p class="mini">Sin unidades en recorrido en este momento.</p>';
+    // Si el panel de un operador está abierto, sus números se refrescan aquí
+    if(panelNomina) cargarPanelOperador();
   }catch(e){
     lista.innerHTML = '<p class="mini">No se pudo cargar el mapa en vivo; se reintenta en 30 s.</p>';
   }
