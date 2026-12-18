@@ -64,6 +64,26 @@
   .celeb-felicidades strong{color:var(--amarillo)}
   #celeb-plantilla{width:100%;max-width:400px;height:auto;border-radius:14px;border:4px solid var(--amarillo);box-shadow:0 14px 34px rgba(0,0,0,.45);background:#fff}
   #btn-celeb-cerrar{margin-top:20px;background:var(--amarillo);color:var(--azul);border:0;font-size:21px;font-weight:900;padding:18px 14px;width:100%;max-width:400px;border-radius:16px;box-shadow:0 6px 16px rgba(0,0,0,.35);cursor:pointer}
+  /* Flujo «foto para descargar» (Hector, 2026-12-18): el círculo «FOTO DEL
+     OPERADOR» de la plantilla ES el botón de la cámara; la foto tomada se
+     compone en ese mismo círculo (canvas) y recién entonces se habilita la
+     descarga. El círculo medido de plantilla-demo.jpg: centro (50%, 63.1%),
+     diámetro ≈ 17.1% del ancho. */
+  #celeb-premio{max-height:100%;overflow-y:auto;padding:8px 2px 12px}
+  .celeb-plantilla-wrap{position:relative;width:100%;max-width:340px}
+  .celeb-plantilla-wrap #celeb-plantilla{width:100%;max-width:none;display:block}
+  #celeb-circulo{position:absolute;left:50%;top:63.1%;transform:translate(-50%,-50%);width:18.6%;aspect-ratio:1/1;border-radius:50%;border:3px dashed var(--amarillo);background:rgba(8,44,87,.66);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;padding:2px;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 14px rgba(0,0,0,.35);font-family:inherit}
+  #celeb-circulo .cam{font-size:22px;line-height:1}
+  #celeb-circulo .txt{font-size:9.5px;font-weight:900;line-height:1.15;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+  #celeb-circulo.con-foto{background:rgba(8,44,87,.14);border:2px solid rgba(255,196,0,.55)}
+  #celeb-circulo.con-foto .txt{display:none}
+  #celeb-circulo.con-foto .cam{font-size:14px;background:rgba(8,44,87,.75);border-radius:999px;padding:3px 7px}
+  #celeb-circulo.destaca{animation:celeb-circulo-pulso .5s ease-in-out 3}
+  @keyframes celeb-circulo-pulso{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.14)}}
+  #btn-celeb-foto{margin-top:16px;background:var(--amarillo);color:var(--azul);border:0;font-size:19px;font-weight:900;padding:17px 12px;width:100%;max-width:400px;border-radius:16px;box-shadow:0 6px 16px rgba(0,0,0,.35);cursor:pointer;line-height:1.25;font-family:inherit}
+  #btn-celeb-descargar{margin-top:12px;background:#fff;color:var(--azul);border:0;font-size:19px;font-weight:900;padding:17px 12px;width:100%;max-width:400px;border-radius:16px;box-shadow:0 6px 16px rgba(0,0,0,.35);cursor:pointer;line-height:1.25;font-family:inherit}
+  #btn-celeb-descargar.bloqueado{opacity:.5;filter:grayscale(.5)}
+  #celeb-foto-msg{font-size:15.5px;font-weight:700;min-height:21px;margin:10px 0 0;text-shadow:0 1px 5px rgba(0,0,0,.4)}
 </style>
 </head>
 <body>
@@ -92,8 +112,17 @@
   </div>
   <div class="celeb-paso oculto" id="celeb-premio">
     <p class="celeb-felicidades">¡Felicidades! Te ganaste tu <strong>plantilla de reconocimiento</strong> 🏆</p>
-    <img id="celeb-plantilla" src="./plantilla-demo.jpg" alt="Plantilla de reconocimiento de ejemplo">
+    <div class="celeb-plantilla-wrap">
+      <img id="celeb-plantilla" src="./plantilla-demo.jpg" alt="Plantilla de reconocimiento de ejemplo">
+      <button id="celeb-circulo" type="button" aria-label="Tómate una foto">
+        <span class="cam">📸</span><span class="txt">Tómate<br>una foto</span>
+      </button>
+    </div>
+    <button id="btn-celeb-foto" type="button">📸 Tomarme la foto y descargar mi plantilla</button>
+    <button id="btn-celeb-descargar" type="button" class="bloqueado">⬇️ Descargar mi plantilla</button>
+    <p id="celeb-foto-msg"></p>
     <button id="btn-celeb-cerrar" type="button">Cerrar</button>
+    <input type="file" id="celeb-foto-input" accept="image/*" capture="user" class="oculto">
   </div>
 </div>
 
@@ -106,6 +135,7 @@ const DEMO = {nombre: "PASTRANA GONZALEZ MIGUEL", plantilla: "./plantilla-demo.j
 let celebRAF = null, celebPartes = [];
 function mostrarCelebracion(){
   $("celeb-plantilla").src = DEMO.plantilla;
+  reiniciarFoto();   // cada vez que se ve la fiesta, la descarga se gana con la foto
   $("celeb-overlay").classList.remove("abierta");
   $("celeb-paso-caja").classList.remove("oculto");
   $("celeb-premio").classList.add("oculto");
@@ -194,8 +224,75 @@ function celebDetenerConfeti(){
   celebPartes = [];
 }
 
+/* ---------- foto para descargar la plantilla (demo del flujo real) ----------
+   El círculo «FOTO DEL OPERADOR» de la plantilla ES el botón de la cámara
+   (también el botón grande). La foto se compone con canvas en ese mismo
+   círculo de la plantilla de ejemplo y recién entonces se habilita la
+   descarga del PNG compuesto. Sin foto, la descarga pide la foto. */
+const CIRCULO = {cx: 0.500, cy: 0.631, r: 0.0856};   // medido de plantilla-demo.jpg
+let fotoLista = false, plantillaFinal = null;
+function reiniciarFoto(){
+  fotoLista = false; plantillaFinal = null;
+  $("btn-celeb-descargar").classList.add("bloqueado");
+  $("celeb-circulo").classList.remove("con-foto");
+  $("celeb-foto-msg").textContent = "";
+}
+function pedirFoto(){
+  const inp = $("celeb-foto-input");
+  inp.value = "";
+  inp.click();
+}
+function cargarImgDemo(src){
+  return new Promise((res, rej)=>{ const i = new Image(); i.onload = ()=>res(i); i.onerror = rej; i.src = src; });
+}
+async function fotoElegida(ev){
+  const file = ev.target.files && ev.target.files[0];
+  if(!file) return;
+  $("celeb-foto-msg").textContent = "Procesando tu foto…";
+  try{
+    const base = await cargarImgDemo(DEMO.plantilla);
+    const foto = await cargarImgDemo(URL.createObjectURL(file));
+    const W = base.naturalWidth, H = base.naturalHeight;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const x = cv.getContext("2d");
+    x.drawImage(base, 0, 0, W, H);
+    const cx = CIRCULO.cx * W, cy = CIRCULO.cy * H, r = CIRCULO.r * W * 0.97;
+    x.save();
+    x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip();
+    const ef = Math.max((2 * r) / foto.width, (2 * r) / foto.height);
+    x.drawImage(foto, cx - foto.width * ef / 2, cy - foto.height * ef / 2, foto.width * ef, foto.height * ef);
+    x.restore();
+    x.lineWidth = Math.max(6, W * 0.006); x.strokeStyle = "#ffc400";
+    x.beginPath(); x.arc(cx, cy, r + x.lineWidth / 2, 0, Math.PI * 2); x.stroke();
+    plantillaFinal = cv.toDataURL("image/png");
+    $("celeb-plantilla").src = plantillaFinal;   // ya con SU foto en el círculo
+    fotoLista = true;
+    $("btn-celeb-descargar").classList.remove("bloqueado");
+    $("celeb-circulo").classList.add("con-foto");
+    $("celeb-foto-msg").textContent = "✅ ¡Foto lista! Ya puedes descargar tu plantilla ⬇️";
+    try{ if(navigator.vibrate) navigator.vibrate(80); }catch(e){}
+  }catch(e){ $("celeb-foto-msg").textContent = "No se pudo poner tu foto. Inténtalo de nuevo."; }
+}
+function descargarPlantilla(){
+  if(!fotoLista || !plantillaFinal){
+    $("celeb-foto-msg").textContent = "Primero tómate una foto: toca el círculo de la foto 📸";
+    const c = $("celeb-circulo");
+    c.classList.remove("destaca"); void c.offsetWidth; c.classList.add("destaca");
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = plantillaFinal;
+  a.download = "plantilla-reconocimiento.png";
+  document.body.appendChild(a); a.click(); a.remove();
+  $("celeb-foto-msg").textContent = "⬇️ Tu plantilla se está descargando. ¡Felicidades! 🎉";
+}
+
 $("celeb-caja").onclick = abrirCelebracion;
 $("btn-celeb-cerrar").onclick = cerrarCelebracion;
+$("celeb-circulo").onclick = pedirFoto;
+$("btn-celeb-foto").onclick = pedirFoto;
+$("btn-celeb-descargar").onclick = descargarPlantilla;
+$("celeb-foto-input").onchange = fotoElegida;
 $("btn-demo-ver").onclick = mostrarCelebracion;
 /* La demo arranca DIRECTO en la fiesta, como le aparece al operador. */
 mostrarCelebracion();
