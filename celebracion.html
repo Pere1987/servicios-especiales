@@ -11,6 +11,10 @@
   app (globos + confeti + caja de sorpresa + su plantilla), con datos de
   EJEMPLO: Miguel Pastrana y la plantilla de prueba. No pide login, no lee
   ni escribe nada en la base: es solo para verla funcionando.
+  La plantilla de ejemplo (plantilla-demo.jpg) es el diseño ORO — Top
+  número uno — generado con el MISMO generarPlantillaReco() de la app:
+  desde que hay tres plantillas por lugar (Oro/Plata/Bronce), la demo
+  muestra la más top, que es el nivel de ejemplo de Pastrana.
   Liga: https://Pere1987.github.io/servicios-especiales/celebracion.html
   Con ?abierta=1 la caja se abre sola (para pantallazos).
 -->
@@ -64,15 +68,16 @@
   .celeb-felicidades strong{color:var(--amarillo)}
   #celeb-plantilla{width:100%;max-width:400px;height:auto;border-radius:14px;border:4px solid var(--amarillo);box-shadow:0 14px 34px rgba(0,0,0,.45);background:#fff}
   #btn-celeb-cerrar{margin-top:20px;background:var(--amarillo);color:var(--azul);border:0;font-size:21px;font-weight:900;padding:18px 14px;width:100%;max-width:400px;border-radius:16px;box-shadow:0 6px 16px rgba(0,0,0,.35);cursor:pointer}
-  /* Flujo «foto para descargar» (Hector, 2026-12-18): el círculo «FOTO DEL
-     OPERADOR» de la plantilla ES el botón de la cámara; la foto tomada se
-     compone en ese mismo círculo (canvas) y recién entonces se habilita la
-     descarga. El círculo medido de plantilla-demo.jpg: centro (50%, 63.1%),
-     diámetro ≈ 17.1% del ancho. */
+  /* Flujo «foto para descargar» (Hector, 2026-12-18): el círculo de la foto
+     de la plantilla ES el botón de la cámara; la foto tomada se compone en
+     ese mismo círculo (canvas) y recién entonces se habilita la descarga.
+     plantilla-demo.jpg sale del generador real: su círculo de foto está en
+     el centro (50%, 57.22%), diámetro 22.6% del ancho — idéntico al de la
+     app (mismos valores que #celeb-circulo en index.html). */
   #celeb-premio{max-height:100%;overflow-y:auto;padding:8px 2px 12px}
   .celeb-plantilla-wrap{position:relative;width:100%;max-width:340px}
   .celeb-plantilla-wrap #celeb-plantilla{width:100%;max-width:none;display:block}
-  #celeb-circulo{position:absolute;left:50%;top:63.1%;transform:translate(-50%,-50%);width:18.6%;aspect-ratio:1/1;border-radius:50%;border:3px dashed var(--amarillo);background:rgba(8,44,87,.66);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;padding:2px;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 14px rgba(0,0,0,.35);font-family:inherit}
+  #celeb-circulo{position:absolute;left:50%;top:57.22%;transform:translate(-50%,-50%);width:23.6%;aspect-ratio:1/1;border-radius:50%;border:3px dashed var(--amarillo);background:rgba(8,44,87,.66);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;padding:2px;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 14px rgba(0,0,0,.35);font-family:inherit}
   #celeb-circulo .cam{font-size:22px;line-height:1}
   #celeb-circulo .txt{font-size:9.5px;font-weight:900;line-height:1.15;text-shadow:0 1px 4px rgba(0,0,0,.5)}
   #celeb-circulo.con-foto{background:rgba(8,44,87,.14);border:2px solid rgba(255,196,0,.55)}
@@ -93,7 +98,7 @@
   <div class="logo"><img src="./settepi-logo.png" alt="SETTEPI"></div>
   <h1>🎉 Demo de la celebración</h1>
   <p>Así le aparece la fiesta al operador que se gana su reconocimiento al entrar a la app: globos, confeti y su caja de sorpresa con la plantilla.</p>
-  <p class="dato">Ejemplo con datos de prueba: PASTRANA GONZALEZ MIGUEL</p>
+  <p class="dato">Ejemplo con datos de prueba: PASTRANA GONZALEZ MIGUEL · plantilla nivel ORO 🥇 (Top número uno)</p>
   <button id="btn-demo-ver" type="button">▶ Ver la celebración</button>
 </div>
 
@@ -229,7 +234,7 @@ function celebDetenerConfeti(){
    (también el botón grande). La foto se compone con canvas en ese mismo
    círculo de la plantilla de ejemplo y recién entonces se habilita la
    descarga del PNG compuesto. Sin foto, la descarga pide la foto. */
-const CIRCULO = {cx: 0.500, cy: 0.631, r: 0.0856};   // medido de plantilla-demo.jpg
+const CIRCULO = {cx: 0.500, cy: 0.5722, r: 0.1130};   // el del generador real (foto en 540,618 r=122 de 1080)
 let fotoLista = false, plantillaFinal = null;
 function reiniciarFoto(){
   fotoLista = false; plantillaFinal = null;
@@ -262,7 +267,7 @@ async function fotoElegida(ev){
     const ef = Math.max((2 * r) / foto.width, (2 * r) / foto.height);
     x.drawImage(foto, cx - foto.width * ef / 2, cy - foto.height * ef / 2, foto.width * ef, foto.height * ef);
     x.restore();
-    x.lineWidth = Math.max(6, W * 0.006); x.strokeStyle = "#ffc400";
+    x.lineWidth = Math.max(6, W * 0.0074); x.strokeStyle = "#0B3D91";   // el anillo azul del diseño ORO
     x.beginPath(); x.arc(cx, cy, r + x.lineWidth / 2, 0, Math.PI * 2); x.stroke();
     plantillaFinal = cv.toDataURL("image/png");
     $("celeb-plantilla").src = plantillaFinal;   // ya con SU foto en el círculo

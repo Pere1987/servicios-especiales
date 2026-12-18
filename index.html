@@ -1775,11 +1775,14 @@ async function regenerarPlantilla(){
 }
 /* ---------- plantilla automática del reconocimiento (canvas) ----------
    1080×1080: logo SETTEPI (asset settepi-logo.png, el que pasó Hector),
-   «OPERADOR DEL MES», el ciclo en letras, la foto en círculo, nombre,
-   puntaje y el vehículo blanco (camión o camioneta según su elección)
+   título según el lugar, el ciclo en letras, la foto en círculo, nombre,
+   puntaje y el vehículo real (autobús o camioneta según su elección)
    con el logo en el costado y su económico. La imagen resultante se
    guarda en reconocimientos.plantilla: es la del banner de todos y la
-   que se envía a Judith y Guadalupe al cierre del mes. */
+   que se envía a Judith y Guadalupe al cierre del mes.
+   TRES DISEÑOS por lugar (Hector, 2026-12-18: «que sean plantillas
+   diferentes, la más top de oro»): 1 = ORO, 2 = PLATA, 3 = BRONCE —
+   ver TEMAS_PLANTILLA junto a generarPlantillaReco(). */
 function cargarImg(src){
   return new Promise((res, rej)=>{ const i = new Image(); i.onload = ()=>res(i); i.onerror = rej; i.src = src; });
 }
@@ -1854,13 +1857,125 @@ function dibujarVehiculoDibujado(x, tipo, vx, vy, logo, eco){
     rueda(x, vx + 95, vy + 152); rueda(x, vx + 445, vy + 152); rueda(x, vx + 655, vy + 152);
   }
 }
+/* ---------- TRES plantillas según el LUGAR (Hector, 2026-12-18) ----------
+   «Que sean plantillas diferentes, la más top de oro.» El diseño lo manda
+   el LUGAR del registro en `reconocimientos` (1/2/3), alineado a los
+   niveles que ya usa la app (Oro ≥9 · Plata ≥7.5 · Bronce <7.5):
+   · 1 ORO — la más premium: fondo dorado elegante con brillo y destellos,
+     marco dorado, cinta azul SETTEPI y medalla de oro con el «1».
+   · 2 PLATA — fondo plateado brillante con detalles azules SETTEPI,
+     marco azul/blanco y medalla de plata con el «2».
+   · 3 BRONCE — fondo cobre cálido, marco bronce y medalla de bronce
+     con el «3».
+   Las tres conservan la MISMA estructura: logo SETTEPI en banda blanca,
+   cinta con la leyenda del lugar, título, ciclo, foto en círculo
+   (CENTRO Y RADIO INTACTOS: la celebración sobrepone ahí su botón
+   «📸 Tómate una foto» — NO moverlo), medalla del lugar sobre la foto,
+   nombre, calificación/nivel y el vehículo real con su económico. */
+const TEMAS_PLANTILLA = {
+  1: { // 🥇 ORO
+    fondo: ["#6e4a00", "#a97b12", "#e9c766", "#caa437", "#7c5a06"],
+    brillo: "rgba(255,246,200,.34)",
+    marcoExt: "#5e4300", marcoInt: "#ffe98a",
+    cinta: "#0B3D91", cintaTxt: "#ffd23f", cintaTexto: "★ TOP NÚMERO UNO ★",
+    titulo: "🏆 OPERADOR DEL MES", tituloColor: "#082c57",
+    mesColor: "#082c57", anillo: "#0B3D91",
+    nombreColor: "#082c57", califColor: "#082c57",
+    medalla: ["#fff6c8", "#ffd94d", "#c9962e"], medallaBorde: "#8a6408", medallaNum: "#5e4300",
+    destellos: "rgba(255,252,230,.85)", nDestellos: 12
+  },
+  2: { // 🥈 PLATA
+    fondo: ["#5f7080", "#93a7b8", "#e3ecf2", "#aebfcd", "#64798c"],
+    brillo: "rgba(255,255,255,.38)",
+    marcoExt: "#0B3D91", marcoInt: "#ffffff",
+    cinta: "#0B3D91", cintaTxt: "#ffffff", cintaTexto: "★ RECONOCIMIENTO SETTEPI ★",
+    titulo: "🏆 TOP NÚMERO DOS", tituloColor: "#0B3D91",
+    mesColor: "#0B3D91", anillo: "#0B3D91",
+    nombreColor: "#0B3D91", califColor: "#0B3D91",
+    medalla: ["#ffffff", "#cfd9e0", "#8fa3b3"], medallaBorde: "#5f7488", medallaNum: "#0B3D91",
+    destellos: "rgba(255,255,255,.70)", nDestellos: 8
+  },
+  3: { // 🥉 BRONCE
+    fondo: ["#3f1f0a", "#7a4416", "#c07f3e", "#9c5a24", "#4a2708"],
+    brillo: "rgba(255,214,160,.26)",
+    marcoExt: "#2e1503", marcoInt: "#f0b269",
+    cinta: "#2e1503", cintaTxt: "#f7c489", cintaTexto: "★ RECONOCIMIENTO SETTEPI ★",
+    titulo: "🏆 TOP NÚMERO TRES", tituloColor: "#ffe3c2",
+    mesColor: "#ffe3c2", anillo: "#f0b269",
+    nombreColor: "#ffffff", califColor: "#ffd9a8",
+    medalla: ["#ffd9a8", "#cd843f", "#8c4f1d"], medallaBorde: "#5e3010", medallaNum: "#3a1c05",
+    destellos: "rgba(255,220,180,.55)", nDestellos: 8
+  }
+};
+function dibujarDestellos(x, color, n){
+  // Estrellitas de 4 puntas en posiciones fijas (mismo brillo en cada generación)
+  const pts = [[120,380,.9],[950,360,.8],[180,180,.6],[905,205,.7],[90,700,.7],[985,690,.9],
+               [250,905,.55],[835,915,.6],[140,520,.5],[940,540,.55],[150,120,.5],[880,120,.55]];
+  x.fillStyle = color;
+  for(let i = 0; i < Math.min(n, pts.length); i++){
+    const px = pts[i][0], py = pts[i][1], r = 16 * pts[i][2];
+    x.beginPath();
+    x.moveTo(px, py - r);
+    x.quadraticCurveTo(px, py, px + r, py);
+    x.quadraticCurveTo(px, py, px, py + r);
+    x.quadraticCurveTo(px, py, px - r, py);
+    x.quadraticCurveTo(px, py, px, py - r);
+    x.fill();
+  }
+}
+function fuenteQueCabe(x, texto, peso, tam, maxAncho){
+  // Reduce la fuente hasta que el texto quepa (las tipografías varían por
+  // teléfono: el título y el nombre jamás deben tocar el marco)
+  let s = tam;
+  x.font = peso + " " + s + "px system-ui, sans-serif";
+  while(s > 30 && x.measureText(texto).width > maxAncho){
+    s -= 4; x.font = peso + " " + s + "px system-ui, sans-serif";
+  }
+}
+function dibujarMarco(x, t, W, H){
+  x.lineWidth = 12; x.strokeStyle = t.marcoExt; x.strokeRect(18, 18, W - 36, H - 36);
+  x.lineWidth = 3;  x.strokeStyle = t.marcoInt; x.strokeRect(42, 42, W - 84, H - 84);
+}
+function dibujarMedalla(x, cx, cy, r, t, numero){
+  // Cintas SETTEPI (azul y amarilla) asomando sobre el disco
+  x.save(); x.translate(cx, cy);
+  x.fillStyle = "#0B3D91";
+  x.save(); x.rotate(-0.32); rr(x, -r * 0.55, -r * 1.66, r * 0.46, r * 0.9, 4); x.fill(); x.restore();
+  x.fillStyle = "#ffc400";
+  x.save(); x.rotate(0.32);  rr(x,  r * 0.09, -r * 1.66, r * 0.46, r * 0.9, 4); x.fill(); x.restore();
+  x.restore();
+  // Disco metálico con brillo radial y el número del lugar
+  const g = x.createRadialGradient(cx - r * 0.38, cy - r * 0.38, r * 0.15, cx, cy, r * 1.05);
+  g.addColorStop(0, t.medalla[0]); g.addColorStop(.55, t.medalla[1]); g.addColorStop(1, t.medalla[2]);
+  x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+  x.lineWidth = 4; x.strokeStyle = t.medallaBorde; x.stroke();
+  x.lineWidth = 2; x.strokeStyle = "rgba(255,255,255,.55)";
+  x.beginPath(); x.arc(cx, cy, r * 0.7, 0, Math.PI * 2); x.stroke();
+  x.fillStyle = t.medallaNum; x.font = "900 " + Math.round(r * 1.05) + "px system-ui, sans-serif";
+  x.textAlign = "center"; x.textBaseline = "middle";
+  x.fillText(String(numero), cx, cy + r * 0.05);
+  x.textBaseline = "alphabetic";
+}
 async function generarPlantillaReco(fotoDataUrl){
   const W = 1080, H = 1080;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const x = cv.getContext("2d");
+  // Diseño según el LUGAR (1/2/3); si el registro no trajera lugar válido,
+  // se deriva del nivel de la calificación (Oro→1, Plata→2, Bronce→3)
+  const nivel = nivelDe(Number(recoMio.calificacion));
+  const lugar = [1, 2, 3].includes(recoMio.lugar) ? recoMio.lugar
+    : (nivel === "Oro" ? 1 : (nivel === "Plata" ? 2 : 3));
+  const t = TEMAS_PLANTILLA[lugar];
+  // Fondo metálico del nivel + brillo superior + destellos + marco
   const g = x.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, "#0B3D91"); g.addColorStop(.65, "#1565c0"); g.addColorStop(1, "#0B3D91");
+  g.addColorStop(0, t.fondo[0]); g.addColorStop(.3, t.fondo[1]); g.addColorStop(.55, t.fondo[2]);
+  g.addColorStop(.8, t.fondo[3]); g.addColorStop(1, t.fondo[4]);
   x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const br = x.createRadialGradient(W/2, 150, 60, W/2, 150, 720);
+  br.addColorStop(0, t.brillo); br.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = br; x.fillRect(0, 0, W, H);
+  dibujarDestellos(x, t.destellos, t.nDestellos);
+  dibujarMarco(x, t, W, H);
   // Logo SETTEPI bien presente, en banda blanca
   let logo = null;
   try{ logo = await cargarImg("settepi-logo.png"); }catch(e){}
@@ -1869,16 +1984,19 @@ async function generarPlantillaReco(fotoDataUrl){
     x.fillStyle = "#ffffff"; rr(x, (W - lw)/2 - 26, 30, lw + 52, lh + 34, 18); x.fill();
     x.drawImage(logo, (W - lw)/2, 47, lw, lh);
   } else {
-    x.fillStyle = "#ffffff"; x.font = "900 84px system-ui, sans-serif"; x.textAlign = "center";
+    x.fillStyle = t.tituloColor; x.font = "900 84px system-ui, sans-serif"; x.textAlign = "center";
     x.fillText("SETTEPI", W/2, 140);
   }
-  x.fillStyle = "#ffc400"; x.fillRect(0, 292, W, 10);
-  x.textAlign = "center";
-  x.fillStyle = "#ffd23f"; x.font = "900 88px system-ui, sans-serif";
-  x.fillText("🏆 OPERADOR DEL MES", W/2, 402);
-  x.fillStyle = "#ffffff"; x.font = "700 44px system-ui, sans-serif";
+  // Cinta con la leyenda del lugar (sustituye a la línea fija anterior)
+  x.fillStyle = t.cinta; x.fillRect(0, 288, W, 34);
+  x.fillStyle = t.cintaTxt; x.font = "900 24px system-ui, sans-serif"; x.textAlign = "center";
+  x.fillText(t.cintaTexto, W/2, 313);
+  x.fillStyle = t.tituloColor; fuenteQueCabe(x, t.titulo, "900", 88, 996);
+  x.fillText(t.titulo, W/2, 402);
+  x.fillStyle = t.mesColor; x.font = "700 44px system-ui, sans-serif";
   x.fillText(mesLargo(recoMio.ciclo), W/2, 460);
-  // Foto del operador en círculo dorado
+  // Foto del operador en círculo (posición intacta: ahí va el botón de
+  // cámara de la celebración) con el anillo del nivel y su medalla
   const foto = await cargarImg(fotoDataUrl);
   const cx = W/2, cy = 618, r = 122;
   x.save();
@@ -1886,14 +2004,15 @@ async function generarPlantillaReco(fotoDataUrl){
   const ef = Math.max((2*r)/foto.width, (2*r)/foto.height);
   x.drawImage(foto, cx - foto.width*ef/2, cy - foto.height*ef/2, foto.width*ef, foto.height*ef);
   x.restore();
-  x.lineWidth = 8; x.strokeStyle = "#ffd23f";
+  x.lineWidth = 8; x.strokeStyle = t.anillo;
   x.beginPath(); x.arc(cx, cy, r, 0, Math.PI*2); x.stroke();
+  dibujarMedalla(x, 626, 704, 46, t, lugar);
   // Nombre y puntaje
-  x.fillStyle = "#ffffff"; x.font = "900 54px system-ui, sans-serif";
+  x.fillStyle = t.nombreColor; fuenteQueCabe(x, yo.nombre || "", "900", 54, 996);
   x.fillText(yo.nombre || "", W/2, 806);
-  x.fillStyle = "#ffd23f"; x.font = "700 40px system-ui, sans-serif";
+  x.fillStyle = t.califColor; x.font = "700 40px system-ui, sans-serif";
   x.fillText(`Calificación: ${Number(recoMio.calificacion).toFixed(1)} · Nivel ${nivelDe(Number(recoMio.calificacion))}`, W/2, 858);
-  // Vehículo blanco con logo y su económico
+  // Vehículo real con logo y su económico
   await dibujarVehiculo(x, recoMio.tipoUnidad === "CAMIONETA" ? "CAMIONETA" : "CAMION", 150, 872, logo, (recoMio.economico || "").trim());
   return cv.toDataURL("image/jpeg", 0.85);
 }
