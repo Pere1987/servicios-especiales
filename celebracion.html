@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B3D91">
+<title>Celebración de reconocimiento · SETTEPI (demo)</title>
+<!--
+  DEMO PÚBLICA de la celebración del reconocimiento (Hector, 2026-12-18).
+  Reproduce EXACTAMENTE la fiesta que ve el operador ganador al entrar a la
+  app (globos + confeti + caja de sorpresa + su plantilla), con datos de
+  EJEMPLO: Miguel Pastrana y la plantilla de prueba. No pide login, no lee
+  ni escribe nada en la base: es solo para verla funcionando.
+  Liga: https://Pere1987.github.io/servicios-especiales/celebracion.html
+  Con ?abierta=1 la caja se abre sola (para pantallazos).
+-->
+<style>
+  :root{--azul:#0B3D91;--azul2:#1565c0;--azul3:#1e88e5;--amarillo:#ffc400}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#e9eff6;color:#10222f}
+  .oculto{display:none !important}
+
+  /* ---------- pantalla final de la demo (al cerrar la fiesta) ---------- */
+  #demo-fin{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 22px;background:linear-gradient(165deg,#082c57 0%,var(--azul) 55%,var(--azul2) 100%);color:#fff}
+  #demo-fin .logo{background:#fff;border-radius:16px;padding:14px 20px;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+  #demo-fin .logo img{width:230px;max-width:70vw;height:auto;display:block}
+  #demo-fin h1{font-size:25px;font-weight:900;margin:26px 0 8px}
+  #demo-fin p{font-size:16.5px;line-height:1.5;margin:4px 0;opacity:.95;max-width:430px}
+  #demo-fin .dato{color:var(--amarillo);font-weight:700}
+  #btn-demo-ver{margin-top:24px;background:var(--amarillo);color:var(--azul);border:0;font-size:20px;font-weight:900;padding:18px 26px;border-radius:16px;box-shadow:0 6px 16px rgba(0,0,0,.35);cursor:pointer;width:100%;max-width:400px}
+
+  /* ---------- CELEBRACIÓN (el mismo bloque de index.html) ---------- */
+  #celeb-overlay{position:fixed;inset:0;z-index:98;background:linear-gradient(165deg,#082c57 0%,var(--azul) 55%,var(--azul2) 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom));overflow:hidden}
+  #celeb-overlay.oculto{display:none}
+  #celeb-confeti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .celeb-globos{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .celeb-globo{position:absolute;bottom:-160px;border-radius:50%/55% 55% 45% 45%;opacity:.93;box-shadow:inset -8px -10px 0 rgba(0,0,0,.08);animation-name:celeb-sube;animation-timing-function:linear;animation-iteration-count:infinite}
+  .celeb-globo::before{content:"";position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);border:5px solid transparent;border-bottom:9px solid var(--g)}
+  .celeb-globo::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:64px;transform:translateX(-50%);background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0))}
+  @keyframes celeb-sube{0%{transform:translate(0,0) rotate(-3deg)}50%{transform:translate(16px,-58vh) rotate(3deg)}100%{transform:translate(-10px,-118vh) rotate(-2deg)}}
+  .celeb-paso{position:relative;display:flex;flex-direction:column;align-items:center;width:100%;max-width:430px}
+  #celeb-premio.oculto{display:none}
+  .celeb-aviso{font-size:19px;font-weight:800;letter-spacing:1px;color:var(--amarillo);margin:0 0 30px;text-shadow:0 2px 8px rgba(0,0,0,.35)}
+  .celeb-caja{position:relative;width:196px;height:186px;cursor:pointer;animation:celeb-latido 1.5s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+  .celeb-caja .cuerpo{position:absolute;left:12px;right:12px;bottom:0;height:126px;background:linear-gradient(180deg,var(--azul3),var(--azul2));border-radius:12px;box-shadow:0 16px 34px rgba(0,0,0,.4)}
+  .celeb-caja .cuerpo::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:36px;transform:translateX(-50%);background:var(--amarillo)}
+  .celeb-caja .tapa{position:absolute;left:0;right:0;top:28px;height:46px;background:linear-gradient(180deg,#ffd54f,var(--amarillo));border-radius:12px;box-shadow:0 6px 14px rgba(0,0,0,.3);z-index:2}
+  .celeb-caja .tapa::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:36px;transform:translateX(-50%);background:var(--azul2)}
+  .celeb-caja .mono{position:absolute;top:0;left:50%;z-index:3}
+  .celeb-caja .mono::before,.celeb-caja .mono::after{content:"";position:absolute;top:0;width:44px;height:26px;border:9px solid var(--amarillo);border-radius:50%}
+  .celeb-caja .mono::before{right:3px;transform:rotate(-26deg)}
+  .celeb-caja .mono::after{left:3px;transform:rotate(26deg)}
+  @keyframes celeb-latido{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  #celeb-overlay.abierta .celeb-caja{animation:celeb-sacude .45s ease-in-out 2}
+  @keyframes celeb-sacude{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+  #celeb-overlay.abierta .celeb-caja .tapa{animation:celeb-vuela .8s ease-in forwards}
+  #celeb-overlay.abierta .celeb-caja .mono{animation:celeb-vuela-mono .8s ease-in forwards}
+  @keyframes celeb-vuela{to{transform:translate(150px,-230px) rotate(50deg);opacity:0}}
+  @keyframes celeb-vuela-mono{to{transform:translate(170px,-260px) rotate(80deg);opacity:0}}
+  .celeb-toca{font-size:24px;font-weight:900;line-height:1.3;margin:32px 0 0;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+  #celeb-premio{animation:celeb-entra .55s ease both}
+  @keyframes celeb-entra{from{opacity:0;transform:translateY(28px) scale(.95)}to{opacity:1;transform:none}}
+  .celeb-felicidades{font-size:27px;font-weight:900;line-height:1.3;margin:0 0 16px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.4)}
+  .celeb-felicidades strong{color:var(--amarillo)}
+  #celeb-plantilla{width:100%;max-width:400px;height:auto;border-radius:14px;border:4px solid var(--amarillo);box-shadow:0 14px 34px rgba(0,0,0,.45);background:#fff}
+  #btn-celeb-cerrar{margin-top:20px;background:var(--amarillo);color:var(--azul);border:0;font-size:21px;font-weight:900;padding:18px 14px;width:100%;max-width:400px;border-radius:16px;box-shadow:0 6px 16px rgba(0,0,0,.35);cursor:pointer}
+</style>
+</head>
+<body>
+
+<!-- Pantalla final de la demo: se ve al cerrar la fiesta (o si algo falla) -->
+<div id="demo-fin" class="oculto">
+  <div class="logo"><img src="./settepi-logo.png" alt="SETTEPI"></div>
+  <h1>🎉 Demo de la celebración</h1>
+  <p>Así le aparece la fiesta al operador que se gana su reconocimiento al entrar a la app: globos, confeti y su caja de sorpresa con la plantilla.</p>
+  <p class="dato">Ejemplo con datos de prueba: PASTRANA GONZALEZ MIGUEL</p>
+  <button id="btn-demo-ver" type="button">▶ Ver la celebración</button>
+</div>
+
+<!-- CELEBRACIÓN (idéntica a la de la app del operador) -->
+<div id="celeb-overlay" class="oculto">
+  <canvas id="celeb-confeti"></canvas>
+  <div class="celeb-globos" id="celeb-globos"></div>
+  <div class="celeb-paso" id="celeb-paso-caja">
+    <p class="celeb-aviso">🎉 ¡TIENES UNA SORPRESA! 🎉</p>
+    <div class="celeb-caja" id="celeb-caja" role="button" aria-label="Abrir tu sorpresa">
+      <span class="mono"></span>
+      <div class="tapa"></div>
+      <div class="cuerpo"></div>
+    </div>
+    <p class="celeb-toca">Toca para abrir tu sorpresa 🎁</p>
+  </div>
+  <div class="celeb-paso oculto" id="celeb-premio">
+    <p class="celeb-felicidades">¡Felicidades! Te ganaste tu <strong>plantilla de reconocimiento</strong> 🏆</p>
+    <img id="celeb-plantilla" src="./plantilla-demo.jpg" alt="Plantilla de reconocimiento de ejemplo">
+    <button id="btn-celeb-cerrar" type="button">Cerrar</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = (id)=>document.getElementById(id);
+/* Datos de EJEMPLO de la demo (en la app real salen de `reconocimientos`). */
+const DEMO = {nombre: "PASTRANA GONZALEZ MIGUEL", plantilla: "./plantilla-demo.jpg"};
+
+let celebRAF = null, celebPartes = [];
+function mostrarCelebracion(){
+  $("celeb-plantilla").src = DEMO.plantilla;
+  $("celeb-overlay").classList.remove("abierta");
+  $("celeb-paso-caja").classList.remove("oculto");
+  $("celeb-premio").classList.add("oculto");
+  $("demo-fin").classList.add("oculto");
+  $("celeb-overlay").classList.remove("oculto");
+  celebGlobos(); celebIniciarConfeti();
+}
+function abrirCelebracion(){
+  const o = $("celeb-overlay");
+  if(o.classList.contains("abierta")) return;
+  o.classList.add("abierta");
+  try{ if(navigator.vibrate) navigator.vibrate([60,40,120]); }catch(e){}
+  setTimeout(()=>{
+    celebExplosion();
+    $("celeb-paso-caja").classList.add("oculto");
+    $("celeb-premio").classList.remove("oculto");
+  }, 780);
+}
+function cerrarCelebracion(){
+  $("celeb-overlay").classList.add("oculto");
+  celebDetenerConfeti();
+  $("celeb-globos").innerHTML = "";
+  $("demo-fin").classList.remove("oculto");   // en la demo, Cerrar deja ver la pantalla final con «Ver la celebración»
+}
+function celebGlobos(){
+  const cont = $("celeb-globos"); cont.innerHTML = "";
+  const colores = ["#ffc400", "#1565c0", "#1e88e5", "#ffffff", "#ffd23f"];
+  for(let i = 0; i < 9; i++){
+    const g = document.createElement("div");
+    g.className = "celeb-globo";
+    const tam = 40 + Math.random() * 30;
+    g.style.setProperty("--g", colores[i % colores.length]);
+    g.style.left = (3 + Math.random() * 90) + "%";
+    g.style.width = tam + "px"; g.style.height = (tam * 1.24) + "px";
+    g.style.background = "radial-gradient(circle at 32% 28%, rgba(255,255,255,.6), rgba(255,255,255,0) 45%), var(--g)";
+    g.style.animationDuration = (8 + Math.random() * 6) + "s";
+    g.style.animationDelay = (Math.random() * 7) + "s";
+    cont.appendChild(g);
+  }
+}
+const CELEB_COLORES = ["#ffc400", "#ffd23f", "#1e88e5", "#64b5f6", "#ffffff", "#ff8f00"];
+function celebNuevaParte(explota){
+  const cv = $("celeb-confeti");
+  const base = {w: 6 + Math.random() * 7, h: 8 + Math.random() * 9,
+    rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.24,
+    fase: Math.random() * Math.PI * 2,
+    color: CELEB_COLORES[(Math.random() * CELEB_COLORES.length) | 0], explota: !!explota};
+  if(explota){
+    base.x = cv.width / 2 + (Math.random() - 0.5) * 130;
+    base.y = cv.height * 0.52;
+    base.vx = (Math.random() - 0.5) * 15;
+    base.vy = -(6 + Math.random() * 11);
+  } else {
+    base.x = Math.random() * cv.width;
+    base.y = -20 - Math.random() * cv.height * 0.4;
+    base.vx = (Math.random() - 0.5) * 0.7;
+    base.vy = 1.4 + Math.random() * 2.2;
+  }
+  return base;
+}
+function celebIniciarConfeti(){
+  const cv = $("celeb-confeti"); if(!cv) return;
+  const x = cv.getContext("2d");
+  cv.width = window.innerWidth; cv.height = window.innerHeight;
+  celebPartes = [];
+  for(let i = 0; i < 70; i++){ const p = celebNuevaParte(false); p.y = Math.random() * cv.height; celebPartes.push(p); }
+  if(celebRAF) cancelAnimationFrame(celebRAF);
+  const paso = ()=>{
+    x.clearRect(0, 0, cv.width, cv.height);
+    for(const p of celebPartes){
+      if(p.explota){ p.vy += 0.32; p.vx *= 0.99; }
+      p.x += p.vx + Math.sin(p.y / 30 + p.fase) * 0.7;
+      p.y += p.vy; p.rot += p.vr;
+      if(p.y > cv.height + 24) Object.assign(p, celebNuevaParte(false));
+      x.save(); x.translate(p.x, p.y); x.rotate(p.rot);
+      x.fillStyle = p.color; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      x.restore();
+    }
+    celebRAF = requestAnimationFrame(paso);
+  };
+  paso();
+}
+function celebExplosion(){ for(let i = 0; i < 130; i++) celebPartes.push(celebNuevaParte(true)); }
+function celebDetenerConfeti(){
+  if(celebRAF){ cancelAnimationFrame(celebRAF); celebRAF = null; }
+  celebPartes = [];
+}
+
+$("celeb-caja").onclick = abrirCelebracion;
+$("btn-celeb-cerrar").onclick = cerrarCelebracion;
+$("btn-demo-ver").onclick = mostrarCelebracion;
+/* La demo arranca DIRECTO en la fiesta, como le aparece al operador. */
+mostrarCelebracion();
+if(/[?&]abierta=1/.test(location.search)) setTimeout(abrirCelebracion, 800);
+</script>
+</body>
+</html>

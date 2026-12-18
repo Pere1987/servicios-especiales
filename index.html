@@ -221,6 +221,51 @@
   .reco-card label{display:block;text-align:left;margin:10px 0 2px;font-weight:bold}
   a.btn-desc{display:block;background:var(--azul);color:#fff;text-decoration:none;font-weight:bold;padding:13px;border-radius:10px;margin:8px 0;font-size:16px;text-align:center}
 
+  /* ---------- CELEBRACIÓN del reconocimiento (Hector, 2026-12-18) ----------
+     Cuando el operador tiene un reconocimiento (quedó en el Top 3 del ciclo
+     cerrado y su registro ya existe en `reconocimientos`, con su plantilla),
+     al ENTRAR a la app le sale esta fiesta a pantalla completa: globos que
+     suben, confeti que cae (canvas, sin librerías externas) y una CAJA DE
+     SORPRESA grande al centro; al tocarla, la caja se abre, explota más
+     confeti y aparece el anuncio con su plantilla. Se muestra UNA SOLA VEZ
+     por reconocimiento: la marca vive en el teléfono (localStorage) con el
+     id del registro. z-index 98: encima de todo EXCEPTO la alerta de
+     Monitoreo (100), que por seguridad siempre va primero. */
+  #celeb-overlay{position:fixed;inset:0;z-index:98;background:linear-gradient(165deg,#082c57 0%,var(--azul) 55%,var(--azul2) 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom));overflow:hidden}
+  #celeb-overlay.oculto{display:none}
+  #celeb-confeti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .celeb-globos{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .celeb-globo{position:absolute;bottom:-160px;border-radius:50%/55% 55% 45% 45%;opacity:.93;box-shadow:inset -8px -10px 0 rgba(0,0,0,.08);animation-name:celeb-sube;animation-timing-function:linear;animation-iteration-count:infinite}
+  .celeb-globo::before{content:"";position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);border:5px solid transparent;border-bottom:9px solid var(--g)}
+  .celeb-globo::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:64px;transform:translateX(-50%);background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0))}
+  @keyframes celeb-sube{0%{transform:translate(0,0) rotate(-3deg)}50%{transform:translate(16px,-58vh) rotate(3deg)}100%{transform:translate(-10px,-118vh) rotate(-2deg)}}
+  .celeb-paso{position:relative;display:flex;flex-direction:column;align-items:center;width:100%;max-width:430px}
+  #celeb-premio.oculto{display:none}
+  .celeb-aviso{font-size:19px;font-weight:800;letter-spacing:1px;color:var(--amarillo);margin:0 0 30px;text-shadow:0 2px 8px rgba(0,0,0,.35)}
+  .celeb-caja{position:relative;width:196px;height:186px;cursor:pointer;animation:celeb-latido 1.5s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+  .celeb-caja .cuerpo{position:absolute;left:12px;right:12px;bottom:0;height:126px;background:linear-gradient(180deg,var(--azul3),var(--azul2));border-radius:12px;box-shadow:0 16px 34px rgba(0,0,0,.4)}
+  .celeb-caja .cuerpo::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:36px;transform:translateX(-50%);background:var(--amarillo)}
+  .celeb-caja .tapa{position:absolute;left:0;right:0;top:28px;height:46px;background:linear-gradient(180deg,#ffd54f,var(--amarillo));border-radius:12px;box-shadow:0 6px 14px rgba(0,0,0,.3);z-index:2}
+  .celeb-caja .tapa::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:36px;transform:translateX(-50%);background:var(--azul2)}
+  .celeb-caja .mono{position:absolute;top:0;left:50%;z-index:3}
+  .celeb-caja .mono::before,.celeb-caja .mono::after{content:"";position:absolute;top:0;width:44px;height:26px;border:9px solid var(--amarillo);border-radius:50%}
+  .celeb-caja .mono::before{right:3px;transform:rotate(-26deg)}
+  .celeb-caja .mono::after{left:3px;transform:rotate(26deg)}
+  @keyframes celeb-latido{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  #celeb-overlay.abierta .celeb-caja{animation:celeb-sacude .45s ease-in-out 2}
+  @keyframes celeb-sacude{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+  #celeb-overlay.abierta .celeb-caja .tapa{animation:celeb-vuela .8s ease-in forwards}
+  #celeb-overlay.abierta .celeb-caja .mono{animation:celeb-vuela-mono .8s ease-in forwards}
+  @keyframes celeb-vuela{to{transform:translate(150px,-230px) rotate(50deg);opacity:0}}
+  @keyframes celeb-vuela-mono{to{transform:translate(170px,-260px) rotate(80deg);opacity:0}}
+  .celeb-toca{font-size:24px;font-weight:900;line-height:1.3;margin:32px 0 0;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+  #celeb-premio{animation:celeb-entra .55s ease both}
+  @keyframes celeb-entra{from{opacity:0;transform:translateY(28px) scale(.95)}to{opacity:1;transform:none}}
+  .celeb-felicidades{font-size:27px;font-weight:900;line-height:1.3;margin:0 0 16px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.4)}
+  .celeb-felicidades strong{color:var(--amarillo)}
+  #celeb-plantilla{width:100%;max-width:400px;height:auto;border-radius:14px;border:4px solid var(--amarillo);box-shadow:0 14px 34px rgba(0,0,0,.45);background:#fff}
+  #btn-celeb-cerrar{margin-top:20px;background:var(--amarillo);color:var(--azul);font-size:21px;font-weight:900;padding:18px 14px;width:100%;max-width:400px;border-radius:16px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+
   /* ---------- botón de emergencia (siempre visible en la app) ---------- */
   #btn-sos{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;background:linear-gradient(180deg,#d63a30,var(--rojo));color:#fff;font-size:19px;padding:17px 14px;border-radius:16px;box-shadow:0 4px 12px rgba(198,40,40,.30);margin:0}
   #btn-sos.armado{background:linear-gradient(180deg,#ffb300,#f57f17);color:#231a00;animation:pulso 1s ease-out infinite}
@@ -434,6 +479,29 @@
     <svg class="listo-check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
     <p class="listo-tit" id="listo-tit">¡Listo!</p>
     <p class="listo-sub" id="listo-sub"></p>
+  </div>
+</div>
+
+<!-- CELEBRACIÓN DEL RECONOCIMIENTO (Hector, 2026-12-18): fiesta de UNA
+     sola vez por reconocimiento al entrar: globos + confeti + caja de
+     sorpresa; al tocarla se abre y sale el anuncio con su plantilla.
+     z-98: solo la alerta de Monitoreo (100) va encima, por seguridad. -->
+<div id="celeb-overlay" class="oculto">
+  <canvas id="celeb-confeti"></canvas>
+  <div class="celeb-globos" id="celeb-globos"></div>
+  <div class="celeb-paso" id="celeb-paso-caja">
+    <p class="celeb-aviso">🎉 ¡TIENES UNA SORPRESA! 🎉</p>
+    <div class="celeb-caja" id="celeb-caja" role="button" aria-label="Abrir tu sorpresa">
+      <span class="mono"></span>
+      <div class="tapa"></div>
+      <div class="cuerpo"></div>
+    </div>
+    <p class="celeb-toca">Toca para abrir tu sorpresa 🎁</p>
+  </div>
+  <div class="celeb-paso oculto" id="celeb-premio">
+    <p class="celeb-felicidades">¡Felicidades! Te ganaste tu <strong>plantilla de reconocimiento</strong> 🏆</p>
+    <img id="celeb-plantilla" alt="Tu plantilla de reconocimiento">
+    <button id="btn-celeb-cerrar" type="button">Cerrar</button>
   </div>
 </div>
 
@@ -654,7 +722,7 @@ function entrar(){
   $("quien").textContent = yo.nombre + " · Nómina " + yo.nomina;
   cargarHoy(); recuperarTramo();
   cargarEstrellas(); cargarTrivia(); cargarCiclo(); iniciarAlertas();
-  cargarReconocimiento();
+  cargarReconocimiento().then(()=>verificarCelebracion());   // fiesta del reconocimiento, una sola vez (2026-12-18)
 }
 function salir(){
   localStorage.removeItem("se_sesion");
@@ -1565,8 +1633,9 @@ async function cargarReconocimiento(){
     const ops = await sb(`operadores?nomina=in.(${noms})&select=nomina,nombre`) || [];
     const nombres = {}; for(const o of ops) nombres[o.nomina] = o.nombre;
     let recos = [];
-    try{ recos = await sb(`reconocimientos?ciclo=eq.${ciclo}&select=nomina,lugar,foto,economico,tipo_unidad,plantilla`) || []; }
-    catch(e){ try{ recos = await sb(`reconocimientos?ciclo=eq.${ciclo}&select=nomina,lugar,foto`) || []; }catch(e2){} }
+    try{ recos = await sb(`reconocimientos?ciclo=eq.${ciclo}&select=id,nomina,lugar,foto,economico,tipo_unidad,plantilla`) || []; }
+    catch(e){ try{ recos = await sb(`reconocimientos?ciclo=eq.${ciclo}&select=id,nomina,lugar,foto`) || []; }
+      catch(e2){ try{ recos = await sb(`reconocimientos?ciclo=eq.${ciclo}&select=nomina,lugar,foto`) || []; }catch(e3){} } }
     const recoPor = {}; for(const r of recos) recoPor[r.nomina] = r;
     // Banner para TODOS: el #1 del ciclo cerrado; si ya generó su PLANTILLA
     // se postea la plantilla, si no su foto, y si no, «foto en camino»
@@ -1585,7 +1654,8 @@ async function cargarReconocimiento(){
       const lugar = miIdx + 1, mio = recoPor[yo.nomina] || {};
       recoMio = {ciclo, lugar, calificacion: top[miIdx].calificacion,
                  foto: mio.foto || null, economico: mio.economico || "",
-                 tipoUnidad: mio.tipo_unidad || "CAMION", plantilla: mio.plantilla || null};
+                 tipoUnidad: mio.tipo_unidad || "CAMION", plantilla: mio.plantilla || null,
+                 recoId: mio.id || null, tieneReco: !!recoPor[yo.nomina]};
       pintarReconocimiento();
     }
   }catch(e){ /* calificaciones/reconocimientos llegan con gamificacion.sql */ }
@@ -1605,7 +1675,7 @@ function pintarReconocimiento(){
     </label>
     <label>Tu unidad es:
       <select id="reco-tipo">
-        <option value="CAMION" ${recoMio.tipoUnidad !== "CAMIONETA" ? "selected" : ""}>🚚 Camión</option>
+        <option value="CAMION" ${recoMio.tipoUnidad !== "CAMIONETA" ? "selected" : ""}>🚌 Autobús</option>
         <option value="CAMIONETA" ${recoMio.tipoUnidad === "CAMIONETA" ? "selected" : ""}>🚐 Camioneta</option>
       </select>
     </label>
@@ -1699,7 +1769,26 @@ function rueda(x, cx, cy){
   x.fillStyle = "#22303c"; x.beginPath(); x.arc(cx, cy, 27, 0, Math.PI*2); x.fill();
   x.fillStyle = "#9fb2c1"; x.beginPath(); x.arc(cx, cy, 11, 0, Math.PI*2); x.fill();
 }
-function dibujarVehiculo(x, tipo, vx, vy, logo, eco){
+async function dibujarVehiculo(x, tipo, vx, vy, logo, eco){
+  // Vehículo REAL (autobús o camioneta, assets junto a la app) con el
+  // logo SETTEPI ya en el costado; el económico se pinta al momento.
+  // Si el asset no carga, cae al dibujo de respaldo.
+  try{
+    const esVan = tipo === "CAMIONETA";
+    const img = await cargarImg(esVan ? "camioneta-real.png" : "autobus-real.png");
+    const w = 720, h = w * img.height / img.width, ox = (1080 - w) / 2, oy = 1080 - h - 8;
+    x.fillStyle = "rgba(0,0,0,.25)";
+    x.beginPath(); x.ellipse(540, 1068, 380, 13, 0, 0, Math.PI*2); x.fill();
+    x.drawImage(img, ox, oy, w, h);
+    if(eco){
+      x.fillStyle = "#0B3D91"; x.font = "900 32px system-ui, sans-serif"; x.textAlign = "center";
+      x.fillText("ECO " + eco, ox + w * (esVan ? 0.235 : 0.366), oy + h * (esVan ? 0.56 : 0.54) + 11);
+    }
+    return;
+  }catch(e){}
+  dibujarVehiculoDibujado(x, tipo, vx, vy, logo, eco);
+}
+function dibujarVehiculoDibujado(x, tipo, vx, vy, logo, eco){
   // Sombra en el piso
   x.fillStyle = "rgba(0,0,0,.25)";
   x.beginPath(); x.ellipse(vx + 390, vy + 168, 380, 16, 0, 0, Math.PI*2); x.fill();
@@ -1778,8 +1867,137 @@ async function generarPlantillaReco(fotoDataUrl){
   x.fillStyle = "#ffd23f"; x.font = "700 40px system-ui, sans-serif";
   x.fillText(`Calificación: ${Number(recoMio.calificacion).toFixed(1)} · Nivel ${nivelDe(Number(recoMio.calificacion))}`, W/2, 858);
   // Vehículo blanco con logo y su económico
-  dibujarVehiculo(x, recoMio.tipoUnidad === "CAMIONETA" ? "CAMIONETA" : "CAMION", 150, 872, logo, (recoMio.economico || "").trim());
+  await dibujarVehiculo(x, recoMio.tipoUnidad === "CAMIONETA" ? "CAMIONETA" : "CAMION", 150, 872, logo, (recoMio.economico || "").trim());
   return cv.toDataURL("image/jpeg", 0.85);
+}
+
+/* ---------- CELEBRACIÓN del reconocimiento (Hector, 2026-12-18) ----------
+   Fiesta a pantalla completa al ENTRAR, UNA sola vez por reconocimiento:
+   globos que suben + confeti en canvas (sin librerías externas) + una caja
+   de sorpresa grande; al tocarla, la caja se abre, explota más confeti y
+   aparece el anuncio «¡Felicidades! Te ganaste tu plantilla de
+   reconocimiento 🏆» con la imagen de su plantilla.
+   Disparo: el operador quedó en el Top 3 del ciclo cerrado Y ya tiene su
+   registro en `reconocimientos` (recoMio.tieneReco). La plantilla sale de
+   `reconocimientos.plantilla`; si el registro existe y hay foto pero la
+   imagen aún no se había generado, se genera aquí mismo con
+   generarPlantillaReco() y se guarda de vuelta en la base.
+   Marca de «ya vista»: localStorage `se_celeb_vista_<id del registro>`
+   (respaldo: ciclo + nómina si el registro no trajera id). Se marca al
+   MOSTRARLA: no se repite en ningún ingreso posterior. */
+let celebRAF = null, celebPartes = [];
+function celebClaveVista(){
+  if(!recoMio) return "";
+  return "se_celeb_vista_" + (recoMio.recoId || (recoMio.ciclo + "_" + yo.nomina));
+}
+async function verificarCelebracion(){
+  try{
+    if(!recoMio || !recoMio.tieneReco) return;             // sin registro en reconocimientos: no hay fiesta
+    if(!recoMio.plantilla && !recoMio.foto) return;        // sin foto todavía no hay plantilla que entregar
+    if(localStorage.getItem(celebClaveVista())) return;   // este reconocimiento ya se celebró
+    if(!recoMio.plantilla){
+      try{ recoMio.plantilla = await generarPlantillaReco(recoMio.foto); }catch(e){}
+      if(recoMio.plantilla){
+        try{ await sb(`reconocimientos?on_conflict=ciclo,nomina`, {method:"POST",
+          prefer:"resolution=merge-duplicates,return=minimal",
+          body:{ciclo:recoMio.ciclo, nomina:yo.nomina, lugar:recoMio.lugar, plantilla:recoMio.plantilla}}); }catch(e){}
+      }
+    }
+    if(!recoMio.plantilla) return;
+    mostrarCelebracion();
+  }catch(e){ /* la fiesta jamás debe romper la entrada a la app */ }
+}
+function mostrarCelebracion(){
+  try{ localStorage.setItem(celebClaveVista(), new Date().toISOString()); }catch(e){}
+  $("celeb-plantilla").src = recoMio.plantilla;
+  $("celeb-overlay").classList.remove("abierta");
+  $("celeb-paso-caja").classList.remove("oculto");
+  $("celeb-premio").classList.add("oculto");
+  $("celeb-overlay").classList.remove("oculto");
+  celebGlobos(); celebIniciarConfeti();
+}
+function abrirCelebracion(){
+  const o = $("celeb-overlay");
+  if(o.classList.contains("abierta")) return;
+  o.classList.add("abierta");
+  try{ if(navigator.vibrate) navigator.vibrate([60,40,120]); }catch(e){}
+  setTimeout(()=>{
+    celebExplosion();
+    $("celeb-paso-caja").classList.add("oculto");
+    $("celeb-premio").classList.remove("oculto");
+  }, 780);
+}
+function cerrarCelebracion(){
+  $("celeb-overlay").classList.add("oculto");
+  celebDetenerConfeti();
+  $("celeb-globos").innerHTML = "";
+}
+/* Globos: divs con degradado radial y la cuerda en CSS; suben en bucle con
+   tiempos y tamaños distintos (todo presentation, sin librerías). */
+function celebGlobos(){
+  const cont = $("celeb-globos"); cont.innerHTML = "";
+  const colores = ["#ffc400", "#1565c0", "#1e88e5", "#ffffff", "#ffd23f"];
+  for(let i = 0; i < 9; i++){
+    const g = document.createElement("div");
+    g.className = "celeb-globo";
+    const tam = 40 + Math.random() * 30;
+    g.style.setProperty("--g", colores[i % colores.length]);
+    g.style.left = (3 + Math.random() * 90) + "%";
+    g.style.width = tam + "px"; g.style.height = (tam * 1.24) + "px";
+    g.style.background = "radial-gradient(circle at 32% 28%, rgba(255,255,255,.6), rgba(255,255,255,0) 45%), var(--g)";
+    g.style.animationDuration = (8 + Math.random() * 6) + "s";
+    g.style.animationDelay = (Math.random() * 7) + "s";
+    cont.appendChild(g);
+  }
+}
+/* Confeti en canvas: lluvia continua de papelitos de colores SETTEPI
+   mientras la fiesta está abierta + explosión radial al abrir la caja. */
+const CELEB_COLORES = ["#ffc400", "#ffd23f", "#1e88e5", "#64b5f6", "#ffffff", "#ff8f00"];
+function celebNuevaParte(explota){
+  const cv = $("celeb-confeti");
+  const base = {w: 6 + Math.random() * 7, h: 8 + Math.random() * 9,
+    rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.24,
+    fase: Math.random() * Math.PI * 2,
+    color: CELEB_COLORES[(Math.random() * CELEB_COLORES.length) | 0], explota: !!explota};
+  if(explota){
+    base.x = cv.width / 2 + (Math.random() - 0.5) * 130;
+    base.y = cv.height * 0.52;
+    base.vx = (Math.random() - 0.5) * 15;
+    base.vy = -(6 + Math.random() * 11);
+  } else {
+    base.x = Math.random() * cv.width;
+    base.y = -20 - Math.random() * cv.height * 0.4;
+    base.vx = (Math.random() - 0.5) * 0.7;
+    base.vy = 1.4 + Math.random() * 2.2;
+  }
+  return base;
+}
+function celebIniciarConfeti(){
+  const cv = $("celeb-confeti"); if(!cv) return;
+  const x = cv.getContext("2d");
+  cv.width = window.innerWidth; cv.height = window.innerHeight;
+  celebPartes = [];
+  for(let i = 0; i < 70; i++){ const p = celebNuevaParte(false); p.y = Math.random() * cv.height; celebPartes.push(p); }
+  if(celebRAF) cancelAnimationFrame(celebRAF);
+  const paso = ()=>{
+    x.clearRect(0, 0, cv.width, cv.height);
+    for(const p of celebPartes){
+      if(p.explota){ p.vy += 0.32; p.vx *= 0.99; }
+      p.x += p.vx + Math.sin(p.y / 30 + p.fase) * 0.7;
+      p.y += p.vy; p.rot += p.vr;
+      if(p.y > cv.height + 24) Object.assign(p, celebNuevaParte(false));
+      x.save(); x.translate(p.x, p.y); x.rotate(p.rot);
+      x.fillStyle = p.color; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      x.restore();
+    }
+    celebRAF = requestAnimationFrame(paso);
+  };
+  paso();
+}
+function celebExplosion(){ for(let i = 0; i < 130; i++) celebPartes.push(celebNuevaParte(true)); }
+function celebDetenerConfeti(){
+  if(celebRAF){ cancelAnimationFrame(celebRAF); celebRAF = null; }
+  celebPartes = [];
 }
 
 /* ---------- históricos ---------- */
@@ -2256,6 +2474,8 @@ function cerrarAyuda(){ $("ayuda-overlay").classList.add("oculto"); }
   $("exceso-banner").onclick = toqueBannerExceso;
   $("btn-sos").onclick = toqueSOS;
   $("btn-enterado").onclick = enteradoAlerta;
+  $("celeb-caja").onclick = abrirCelebracion;
+  $("btn-celeb-cerrar").onclick = cerrarCelebracion;
   $("btn-ayuda").onclick = abrirAyuda;
   $("btn-ayuda-cerrar").onclick = cerrarAyuda;
   $("btn-ayuda-enviar").onclick = ayudaEnviarTexto;
