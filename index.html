@@ -6,40 +6,46 @@
 <title>Servicios Especiales · SETTEPI</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0b3d66">
+<meta name="theme-color" content="#0B3D91">
 <style>
   :root{
-    --azul:#0b3d66; --azul2:#0f5b96; --azul3:#1273bd;
-    --naranja:#ff7a00; --amarillo:#f5b301;
+    /* Paleta de marca SETTEPI — la misma de Base de Placas */
+    --azul:#0B3D91; --azul2:#1565c0; --azul3:#1e88e5;
+    --naranja:#ff8f00; --amarillo:#ffc400;
     --fondo:#eef3f8; --ok:#1e9e42; --ok-osc:#146c2e;
     --gris:#54687a; --rojo:#c62828;
-    --sombra:0 6px 18px rgba(11,61,102,.13);
+    --sombra:0 2px 10px rgba(11,61,145,.07);
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
-  body{margin:0;font-family:"Segoe UI",Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#e6eff7 0,#f4f7fa 340px);color:#10222f;min-height:100vh}
+  body{margin:0;font-family:"Segoe UI",Arial,Helvetica,sans-serif;background:#dfe7f2;color:#10222f;min-height:100vh;line-height:1.5}
+  /* Fondo institucional SETTEPI (el mismo póster de Base de Placas): desde la
+     pasada de desahogo va MUY sutil — borroso y con velo casi opaco — para
+     que se insinúe la marca sin pelear con el contenido. */
+  body::before{content:'';position:fixed;inset:0;background:url('fondo.jpg') center center/cover no-repeat;filter:blur(3px) brightness(1.07);transform:scale(1.06);z-index:-2}
+  body::after{content:'';position:fixed;inset:0;background:rgba(240,244,249,.88);z-index:-1}
 
   /* ---------- encabezado ---------- */
-  header{background:linear-gradient(120deg,var(--azul) 0%,var(--azul2) 68%,var(--azul3) 100%);color:#fff;padding:16px 16px 18px;position:sticky;top:0;z-index:5;box-shadow:0 4px 14px rgba(11,61,102,.35);border-bottom:4px solid var(--naranja)}
+  header{background:linear-gradient(90deg,var(--azul) 0%,var(--azul2) 68%,var(--azul3) 100%);color:#fff;padding:16px 18px 18px;position:sticky;top:0;z-index:5;box-shadow:0 2px 10px rgba(11,61,145,.18);border-bottom:3px solid var(--amarillo)}
   .marca{display:flex;align-items:center;gap:12px;max-width:640px;margin:0 auto}
-  .logo{display:flex;align-items:center;justify-content:center;width:46px;height:46px;flex:0 0 46px;border-radius:13px;background:linear-gradient(145deg,var(--amarillo),var(--naranja));color:#fff;font-size:26px;font-weight:900;text-shadow:0 1px 2px rgba(0,0,0,.3);box-shadow:0 3px 8px rgba(0,0,0,.25)}
+  .logo-img{height:46px;flex:0 0 auto;background:#fff;border-radius:10px;padding:5px 9px;box-shadow:0 2px 8px rgba(0,0,0,.25);animation:entra .5s ease both}
   header h1{margin:0;font-size:21px;line-height:1.15;letter-spacing:.2px}
   header .sub{font-size:13.5px;opacity:.92;margin-top:2px;font-weight:600}
   .bus{margin-left:auto;font-size:34px;line-height:1;animation:flota 3.2s ease-in-out infinite}
 
-  main{max-width:640px;margin:0 auto;padding:16px 14px 28px}
+  main{max-width:640px;margin:0 auto;padding:22px 16px 40px}
   h3{font-size:19px;color:var(--azul)}
   h4{color:var(--azul)}
 
   /* ---------- animaciones (suaves, solo pantalla quieta) ---------- */
   @keyframes entra{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
   @keyframes flota{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-  @keyframes pulso{0%{box-shadow:0 0 0 0 rgba(255,122,0,.55)}70%{box-shadow:0 0 0 13px rgba(255,122,0,0)}100%{box-shadow:0 0 0 0 rgba(255,122,0,0)}}
+  @keyframes pulso{0%{box-shadow:0 0 0 0 rgba(255,143,0,.55)}70%{box-shadow:0 0 0 13px rgba(255,143,0,0)}100%{box-shadow:0 0 0 0 rgba(255,143,0,0)}}
   @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 
   /* ---------- tarjetas ---------- */
-  .card{background:#fff;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:var(--sombra);border:1px solid #e2ebf2;animation:entra .45s ease both}
-  #lista-servicios .card{border-top:5px solid var(--azul2)}
+  .card{background:#fff;border-radius:20px;padding:22px 20px;margin-bottom:20px;box-shadow:var(--sombra);border:1px solid #e6edf3;animation:entra .45s ease both;transition:transform .15s ease,box-shadow .15s ease}
+  #lista-servicios .card:active{transform:scale(.995)}
   #lista-servicios .card:nth-child(2){animation-delay:.07s}
   #lista-servicios .card:nth-child(3){animation-delay:.14s}
   #lista-servicios .card:nth-child(4){animation-delay:.21s}
@@ -47,10 +53,10 @@
   #lista-servicios .card:nth-child(6){animation-delay:.35s}
   .folio{font-weight:800;color:var(--azul);font-size:17.5px}
   .fila{display:flex;justify-content:space-between;align-items:center;gap:8px}
-  .mini{font-size:13.5px;color:var(--gris);line-height:1.45}
+  .mini{font-size:13.5px;color:var(--gris);line-height:1.6}
 
   /* ---------- pastilla de estado ---------- */
-  .estado{display:inline-block;padding:4px 11px;border-radius:20px;font-size:12.5px;font-weight:800;white-space:nowrap;background:#ffe9d6;color:#b35c00;border:1.5px solid var(--naranja)}
+  .estado{display:inline-block;padding:5px 12px;border-radius:20px;font-size:12.5px;font-weight:800;white-space:nowrap;background:#ffe9d6;color:#b35c00;border:1px solid var(--naranja)}
   .estado::before{content:"⏳ "}
   .estado.ok{background:#e2f6e8;color:var(--ok-osc);border-color:var(--ok)}
   .estado.ok::before{content:"✅ "}
@@ -58,57 +64,197 @@
   .estado.ruta::before{content:"🛣️ "}
 
   /* ---------- botones grandes táctiles ---------- */
-  button{display:block;width:100%;padding:16px 14px;border:0;border-radius:14px;font-size:17px;font-weight:800;margin-top:10px;cursor:pointer;letter-spacing:.2px;box-shadow:0 3px 8px rgba(11,61,102,.18);transition:transform .12s ease,filter .12s ease}
+  /* Botones ENORMES (principio de sencillez: el operador no es hábil con la
+     tecnología; que el botón se vea y se toque sin pensar). */
+  button{display:block;width:100%;padding:19px 16px;border:0;border-radius:16px;font-size:18px;font-weight:800;margin-top:14px;cursor:pointer;letter-spacing:.2px;box-shadow:0 2px 6px rgba(11,61,102,.12);transition:transform .12s ease,filter .12s ease}
   button:active{transform:scale(.98)}
   .b-azul{background:linear-gradient(180deg,var(--azul2),var(--azul));color:#fff}
-  .b-amarillo{background:linear-gradient(180deg,#ffc61a,var(--amarillo));color:#231a00}
+  .b-amarillo{background:linear-gradient(180deg,#ffd54f,var(--amarillo));color:#231a00}
   .b-verde{background:linear-gradient(180deg,#27ae52,var(--ok));color:#fff}
   .b-gris{background:#e7eef4;color:var(--azul)}
   .b-rojo{background:linear-gradient(180deg,#d63a30,var(--rojo));color:#fff}
   button:disabled{opacity:.6;box-shadow:none;background:#e2f6e8;color:var(--ok-osc)}
-  /* Confirmación pendiente = pulso que llama la atención */
-  #lista-servicios button.b-azul:not(:disabled){animation:pulso 1.8s ease-out infinite}
+  /* Ya NO pulsan todos los botones azules (competían entre sí): pulsa solo
+     el botón del SIGUIENTE paso, marcado con .siguiente (ver destacarSiguiente). */
   .b-verde::before{content:"📍 "}
   .b-rojo::before{content:"⏹️ "}
   #btn-desp::before{content:"🧭 "}
 
   /* ---------- formularios ---------- */
-  input,select{width:100%;padding:15px 14px;font-size:17px;border:2px solid #b9c9d6;border-radius:14px;margin-top:6px;background:#fff;color:#10222f}
+  input,select{width:100%;padding:16px 14px;font-size:17px;border:1.5px solid #c3d2de;border-radius:14px;margin-top:8px;background:#fff;color:#10222f}
   input:focus,select:focus{outline:none;border-color:var(--azul2);box-shadow:0 0 0 3px rgba(15,91,150,.18)}
-  label{font-size:14px;font-weight:800;color:var(--azul);display:block;margin-top:14px}
+  label{font-size:14.5px;font-weight:800;color:var(--azul);display:block;margin-top:18px}
 
   /* ---------- aviso GPS / tramo en curso / mensajes ---------- */
-  .aviso{background:linear-gradient(180deg,#fff6d8,#ffedb5);border:2px solid var(--amarillo);border-radius:16px;padding:13px 15px;font-size:14.5px;line-height:1.45;margin-bottom:14px;box-shadow:0 3px 10px rgba(245,179,1,.25);animation:entra .45s ease both}
-  .tramo-abierto{background:linear-gradient(180deg,#e9f9ee,#d8f3e0);border:2px solid var(--ok)}
+  .aviso{background:#fff8e1;border:1px solid #ffe082;border-radius:16px;padding:16px 18px;font-size:14.5px;line-height:1.6;margin-bottom:20px;animation:entra .45s ease both}
+  .tramo-abierto{background:#eef7f0;border:1px solid #bfe3c8}
   .tramo-abierto strong{color:var(--ok-osc);font-size:16.5px}
   a.mapa{color:var(--azul2);font-weight:800;text-decoration:none}
   a.mapa::before{content:"🗺️ "}
   #msg{font-size:15px;font-weight:800;color:var(--ok-osc)}
-  #msg:not(:empty){background:#e2f6e8;border:1.5px solid var(--ok);border-radius:12px;padding:11px 13px;margin:0 0 12px;animation:entra .3s ease both}
+  #msg:not(:empty){background:#e2f6e8;border:1px solid var(--ok);border-radius:12px;padding:13px 15px;margin:0 0 16px;animation:entra .3s ease both}
 
   /* ---------- pestañas ---------- */
   .oculto{display:none}
-  .tabs{display:flex;gap:8px;margin-bottom:14px}
-  .tabs button{margin:0;background:#fff;color:var(--azul);border:2px solid var(--azul);box-shadow:none;padding:12px;font-size:15.5px}
+  .tabs{display:flex;gap:10px;margin-bottom:18px}
+  .tabs button{margin:0;background:#fff;color:var(--azul);border:2px solid var(--azul);box-shadow:none;padding:14px;font-size:15.5px}
+  /* Cambio de vista (Hoy/Históricos): entrada suave, sin corte seco */
+  #vista-hoy:not(.oculto),#vista-hist:not(.oculto){animation:entra .35s ease both}
   .tabs button.act{background:var(--azul);color:#fff}
   #vista-hoy>h3::before{content:"🗓️ "}
   #vista-hist>h3::before{content:"📚 "}
 
   /* ---------- login ---------- */
-  .login-card{border-top:6px solid var(--naranja);padding:22px 18px 18px}
-  .hero{text-align:center;font-size:64px;line-height:1.1;padding:4px 0 0}
-  .hero-emoji{display:inline-block;animation:flota 3s ease-in-out infinite;filter:drop-shadow(0 6px 8px rgba(11,61,102,.25))}
-  .login-titulo{font-size:20px;font-weight:800;color:var(--azul);text-align:center;margin:10px 0 2px;line-height:1.35}
-  #btn-login{font-size:19px;padding:18px 14px;margin-top:20px;animation:pulso 2.2s ease-out infinite}
+  .login-card{padding:30px 22px 24px}
+  .hero{text-align:center;padding:6px 0 0}
+  .hero-logo{width:min(230px,78%);background:#fff;border-radius:16px;padding:12px 18px;box-shadow:0 4px 14px rgba(11,61,145,.14);animation:flota 3.4s ease-in-out infinite}
+  .hero-bus{font-size:38px;line-height:1.15;margin-top:6px;filter:drop-shadow(0 5px 6px rgba(11,61,145,.25))}
+  .login-titulo{font-size:20px;font-weight:800;color:var(--azul);text-align:center;margin:16px 0 6px;line-height:1.45}
+  #btn-login{font-size:19px;padding:20px 14px;margin-top:26px;animation:pulso 2.2s ease-out infinite}
   #btn-login::before{content:"🔑 "}
   #login-msg{color:var(--rojo);font-weight:700;font-size:14.5px;text-align:center}
   .ayuda{text-align:center;margin-top:10px}
+
+  /* ---------- comentario del cliente ---------- */
+  .comentario{background:#f2f8ff;border-left:4px solid var(--azul3);border-radius:10px;padding:12px 14px;margin:14px 0 4px;font-size:15px;line-height:1.55}
+  .comentario strong{color:var(--azul)}
+  .estado.cancelado{background:#fdecea;color:var(--rojo);border-color:var(--rojo)}
+  .estado.cancelado::before{content:"🚫 "}
+  .mon-mini{font-size:12.5px;font-weight:700;color:var(--gris)}
+
+  /* ---------- trivia ---------- */
+  .trivia-card{background:#fff}
+  .trivia-card h3{margin:2px 0 6px}
+  .trivia-preg{font-size:17.5px;font-weight:700;line-height:1.4;margin:8px 0 4px}
+  .trivia-opcion{background:#eef4fa;color:#10222f;border:2px solid #b9c9d6;box-shadow:none;text-align:left;font-weight:700}
+  .trivia-opcion.acierto{background:#e2f6e8;border-color:var(--ok);color:var(--ok-osc)}
+  .trivia-opcion.fallo{background:#fdecea;border-color:var(--rojo);color:var(--rojo)}
+  .trivia-opcion:disabled{opacity:1}
+  .trivia-explica{font-size:14.5px;background:#fff6d8;border-radius:10px;padding:9px 11px;margin-top:10px;line-height:1.4}
+  .trivia-prog{font-size:13px;font-weight:800;color:var(--naranja);letter-spacing:.4px}
+
+  /* ---------- estrellas acumulables ---------- */
+  .estrellas-card{background:#fff}
+  .estrellas-num{font-size:19.5px;margin:2px 0 6px;color:var(--azul)}
+  .estrellas-premio{font-size:17.5px;font-weight:800;color:#b35c00;margin:6px 0 0;line-height:1.4}
+
+  /* ---------- mi ciclo ---------- */
+  .ciclo-card{}
+  .ciclo-card h3{margin:2px 0 8px}
+  .nivel{font-size:21px;font-weight:900}
+  .nivel.oro{color:#b8860b}.nivel.plata{color:#5f7d8c}.nivel.bronce{color:#9c5a24}
+  .barra{height:14px;background:#e2ebf2;border-radius:10px;overflow:hidden;margin:10px 0 6px}
+  .barra>div{height:100%;background:linear-gradient(90deg,var(--amarillo),var(--naranja));border-radius:10px;transition:width .5s ease}
+  .insignias{font-size:15px;line-height:1.9}
+  .insignia{display:inline-block;background:#fff8e1;border:1px solid #f0d48a;border-radius:16px;padding:4px 11px;margin:3px 4px 3px 0;font-weight:700;font-size:13.5px}
+
+  /* ---------- velocímetro y odómetro (solo con tramo abierto) ---------- */
+  .velocimetro{display:flex;flex-direction:column;align-items:center;justify-content:center;width:172px;height:172px;margin:16px auto 10px;border-radius:50%;background:radial-gradient(circle at 50% 36%,#ffffff 0 57%,#e8f1fb 100%);border:6px solid var(--azul2);box-shadow:inset 0 0 0 3px #fff,0 6px 16px rgba(11,61,145,.13);text-align:center;line-height:1;transition:border-color .25s ease}
+  .velocimetro .vel-num{font-size:58px;font-weight:900;color:var(--azul);letter-spacing:-1px}
+  .velocimetro .vel-unidad{font-size:16px;font-weight:800;color:var(--gris);margin-top:3px}
+  .velocimetro.exceso{border-color:var(--rojo)}
+  .velocimetro.exceso .vel-num{color:var(--rojo)}
+  .odo{text-align:center;font-size:16.5px;margin:8px 0 4px;color:#10222f}
+  .odo strong{color:var(--azul);font-size:18.5px}
+
+  /* ---------- PANTALLA DE VELOCIDAD sobrepuesta (Hector, 2026-12-17 ~20:03) ----------
+     El velocímetro YA NO va embebido en la tarjeta del tramo: al iniciar
+     CUALQUIER tramo (desde el primer «inicio de recorrido» del día) se
+     SOBRE PONE esta pantalla completa de manejo: velocímetro enorme al
+     centro, km del tramo y límite, limpia, y abajo UN solo botón grande
+     con el siguiente paso del flujo. z-index 80: queda DEBAJO del banner
+     de exceso (90), del «¡Listo!» (96) y de la alerta de Monitoreo (100),
+     para que esas avisos sigan apareciendo ENCIMA de esta pantalla. */
+  #vel-overlay{position:fixed;inset:0;z-index:80;background:linear-gradient(165deg,#082c57 0%,var(--azul) 55%,var(--azul2) 100%);color:#fff;display:flex;flex-direction:column;align-items:center;padding:20px 20px calc(18px + env(safe-area-inset-bottom))}
+  #vel-overlay.oculto{display:none}
+  #vel-overlay .vel-nombre{font-size:17.5px;font-weight:800;text-align:center;margin:30px 0 2px;opacity:.95}
+  #vel-overlay .velocimetro{width:238px;height:238px;margin:16px auto 4px;border-width:7px}
+  #vel-overlay .velocimetro .vel-num{font-size:94px}
+  #vel-overlay .vel-lim{font-size:16.5px;margin:10px 0 0}
+  #vel-overlay .vel-lim strong{color:var(--amarillo);font-size:19.5px}
+  #vel-overlay .odo{color:#eaf2fd;font-size:18px;margin:12px 0 2px}
+  #vel-overlay .odo strong{color:#fff;font-size:21px}
+  #vel-overlay .vel-datos{color:#cfe2f5;text-align:center}
+  #btn-vel{margin-top:auto;font-size:21.5px;padding:22px 16px;width:100%;max-width:430px}
+  #btn-sos-vel{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:52px;height:52px;border-radius:50%;background:linear-gradient(180deg,#d63a30,var(--rojo));color:#fff;font-size:24px;padding:0;margin:0;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+
+  /* ---------- alerta de exceso de velocidad (advertencia, no bloquea) ---------- */
+  #exceso-banner{position:fixed;top:0;left:0;right:0;z-index:90;background:linear-gradient(180deg,#ffca28,var(--naranja));color:#231a00;text-align:center;padding:16px 14px calc(14px + env(safe-area-inset-top));box-shadow:0 8px 24px rgba(0,0,0,.4);cursor:pointer;animation:entra .25s ease both}
+  #exceso-banner.oculto{display:none}
+  #exceso-banner .exc-tit{font-size:24px;font-weight:900;line-height:1.2;margin:0}
+  #exceso-banner .exc-dato{font-size:17px;font-weight:800;margin:6px 0 0}
+
+  /* ---------- reconocimiento: Operador del Mes ---------- */
+  .mes-banner{background:linear-gradient(160deg,var(--azul) 0%,var(--azul2) 75%,var(--azul3) 100%);color:#fff;text-align:center}
+  .mes-banner .mes-tit{font-size:14px;font-weight:800;letter-spacing:2px;color:var(--amarillo);margin:0}
+  .mes-banner .mes-nombre{font-size:23px;font-weight:900;margin:6px 0 2px;line-height:1.25}
+  .mes-banner img{width:150px;height:150px;object-fit:cover;border-radius:50%;border:4px solid var(--amarillo);margin:10px auto 4px;display:block;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+  .mes-banner .mes-ciclo{font-size:13.5px;opacity:.9;margin:2px 0 0}
+  .reco-card{background:#fffaf0;text-align:center}
+  .reco-card .reco-txt{font-size:21.5px;font-weight:900;color:var(--azul);line-height:1.35;margin:6px 0}
+  .reco-card img{width:130px;height:130px;object-fit:cover;border-radius:50%;border:3px solid var(--amarillo);margin:8px auto;display:block}
+  .mes-banner img.plantilla{width:100%;max-width:430px;height:auto;border-radius:12px}
+  .reco-card img.reco-plantilla{width:100%;max-width:380px;height:auto;border-radius:12px}
+  .reco-card label{display:block;text-align:left;margin:10px 0 2px;font-weight:bold}
+  a.btn-desc{display:block;background:var(--azul);color:#fff;text-decoration:none;font-weight:bold;padding:13px;border-radius:10px;margin:8px 0;font-size:16px;text-align:center}
+
+  /* ---------- botón de emergencia (siempre visible en la app) ---------- */
+  #btn-sos{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;background:linear-gradient(180deg,#d63a30,var(--rojo));color:#fff;font-size:19px;padding:17px 14px;border-radius:16px;box-shadow:0 4px 12px rgba(198,40,40,.30);margin:0}
+  #btn-sos.armado{background:linear-gradient(180deg,#ffb300,#f57f17);color:#231a00;animation:pulso 1s ease-out infinite}
+  body.con-sos main{padding-bottom:96px}
+
+  /* ---------- pantalla de alerta (azul SETTEPI, letras amarillas) ---------- */
+  #alerta-overlay{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,var(--azul) 0%,var(--azul2) 70%,var(--azul3) 100%);color:var(--amarillo);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px 20px calc(26px + env(safe-area-inset-bottom))}
+  #alerta-overlay.oculto{display:none}
+  #alerta-overlay .alerta-ico{font-size:74px;line-height:1;margin-bottom:10px;animation:flota 1.6s ease-in-out infinite}
+  #alerta-overlay .alerta-tit{font-size:19px;font-weight:800;letter-spacing:2px;color:#fff;margin:0 0 12px}
+  #alerta-texto{font-size:31px;font-weight:900;line-height:1.3;margin:0 0 28px;text-shadow:0 2px 6px rgba(0,0,0,.35);word-break:break-word}
+  #btn-enterado{background:var(--amarillo);color:var(--azul);font-size:22px;padding:19px 14px;max-width:420px;border-radius:16px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+
+  /* ===== Confirmaciones dinámicas + cadena guiada (Hector, 2026-12-17) =====
+     La app le dice al operador dónde va y qué sigue: una fila de pasos con
+     iconos grandes, una palomita animada al cerrar cada paso y el botón del
+     siguiente paso presentado destacado (la animación solo PRESENTA: el clic
+     sigue siendo del operador, un solo clic por botón como ya estaba). */
+
+  /* ---------- indicador de la cadena de tramos ---------- */
+  .pasos{display:flex;align-items:flex-start;margin:18px 0 4px}
+  .paso{flex:1;text-align:center;position:relative}
+  .paso:not(:first-child)::before{content:"";position:absolute;top:22px;left:-50%;width:100%;height:3px;background:#dfe8f0}
+  .paso .bola{position:relative;z-index:1;width:44px;height:44px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:21px;background:#eef3f8;border:2px solid #c9d6e2;color:#8fa5b8}
+  .paso .paso-txt{display:block;font-size:12.5px;font-weight:700;color:var(--gris);margin-top:6px}
+  .paso.hecho .bola{background:#e2f6e8;border-color:var(--ok);color:var(--ok-osc);font-weight:900}
+  .paso.hecho .paso-txt{color:var(--ok-osc)}
+  .paso.ahora .bola{background:#eaf2fd;border-color:var(--azul2);color:var(--azul);animation:anillo 1.8s ease-out infinite}
+  .paso.ahora .paso-txt{color:var(--azul)}
+  @keyframes anillo{0%{box-shadow:0 0 0 0 rgba(21,101,192,.45)}70%{box-shadow:0 0 0 10px rgba(21,101,192,0)}100%{box-shadow:0 0 0 0 rgba(21,101,192,0)}}
+  .pasos-sigue{font-size:14.5px;margin:8px 0 2px;color:#10222f}
+  .pasos-sigue strong{color:var(--azul)}
+
+  /* ---------- botón del siguiente paso (el único que pulsa) ---------- */
+  .siguiente{animation:siguiente-pulso 1.2s ease-out infinite;position:relative;z-index:1}
+  @keyframes siguiente-pulso{0%{box-shadow:0 0 0 0 rgba(21,101,192,.55)}70%{box-shadow:0 0 0 14px rgba(21,101,192,0)}100%{box-shadow:0 0 0 0 rgba(21,101,192,0)}}
+  .recien{box-shadow:0 0 0 3px rgba(21,101,192,.45),var(--sombra)!important}
+
+  /* ---------- pantalla breve «¡Listo!» al cerrar cada paso ---------- */
+  #listo-overlay{position:fixed;inset:0;z-index:96;background:rgba(16,34,47,.35);display:flex;align-items:center;justify-content:center;padding:24px}
+  #listo-overlay.oculto{display:none}
+  .listo-caja{background:#fff;border-radius:22px;padding:30px 26px 24px;text-align:center;max-width:320px;width:100%;box-shadow:0 18px 44px rgba(0,0,0,.28);animation:listo-pop .35s ease both}
+  @keyframes listo-pop{0%{transform:scale(.8);opacity:0}60%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
+  .listo-check{width:92px;height:92px}
+  .listo-check circle{fill:none;stroke:var(--ok);stroke-width:3;stroke-dasharray:151;stroke-dashoffset:151}
+  .listo-check path{fill:none;stroke:var(--ok);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:42;stroke-dashoffset:42}
+  #listo-overlay.visible .listo-check circle{animation:trazo .5s ease forwards}
+  #listo-overlay.visible .listo-check path{animation:trazo .35s .4s ease forwards}
+  @keyframes trazo{to{stroke-dashoffset:0}}
+  .listo-tit{font-size:26px;font-weight:900;color:var(--ok-osc);margin:10px 0 2px}
+  .listo-sub{font-size:16px;color:#10222f;margin:0;line-height:1.45}
 </style>
 </head>
 <body>
 <header>
   <div class="marca">
-    <span class="logo" aria-hidden="true">S</span>
+    <img class="logo-img" src="settepi-logo.png" alt="SETTEPI">
     <div>
       <h1>Servicios Especiales</h1>
       <div class="sub" id="quien">SETTEPI DE ORIENTE</div>
@@ -119,15 +265,16 @@
 <main>
   <!-- LOGIN -->
   <section id="vista-login" class="card login-card">
-    <div class="hero" aria-hidden="true"><span class="hero-emoji">🚍</span></div>
-    <p class="login-titulo">¡Hola! 👋<br>Entra con tu nómina y tu teléfono</p>
+    <div class="hero"><img class="hero-logo" src="settepi-logo.png" alt="SETTEPI"><div class="hero-bus" aria-hidden="true">🚍</div></div>
+    <p class="login-titulo">¡Hola! 👋<br>Entra con tu nómina y tu apellido</p>
     <label>Número de nómina</label>
     <input id="in-nomina" inputmode="numeric" autocomplete="username" placeholder="Ej. 21112345">
-    <label>Teléfono personal (10 dígitos)</label>
-    <input id="in-telefono" inputmode="tel" autocomplete="tel" placeholder="Ej. 2211234567">
+    <label>Apellido (paterno o materno)</label>
+    <input id="in-apellido" autocomplete="family-name" placeholder="Ej. Peregrina">
     <button class="b-azul" id="btn-login">Entrar</button>
     <p class="mini" id="login-msg"></p>
-    <p class="mini ayuda">Solo necesitas tu nómina y el teléfono personal que tienes registrado en SETTEPI. Tu sesión se recuerda en este teléfono: la próxima vez entras directo. ✅</p>
+    <p class="mini ayuda">Solo tu nómina y un apellido (paterno o materno). Mayúsculas y acentos no importan. Tu sesión se recuerda en este teléfono. ✅</p>
+    <p class="mini" style="text-align:center"><a href="instructivo.html" style="font-weight:bold">📖 ¿Cómo se usa la app? Ver el instructivo paso a paso</a></p>
   </section>
 
   <!-- APP -->
@@ -138,13 +285,24 @@
 
     <div id="msg"></div>
 
+    <div id="panel-reconocimiento"></div>
+
+    <div id="panel-mes"></div>
+
+    <div id="panel-estrellas"></div>
+
     <div id="panel-tramo"></div>
+
+    <div id="panel-trivia"></div>
+
+    <div id="panel-ciclo"></div>
 
     <div class="tabs">
       <button id="tab-hoy" class="act">Hoy</button>
       <button id="tab-hist">Históricos</button>
       <button id="tab-salir" class="b-gris">Salir</button>
     </div>
+    <p class="mini" style="text-align:right;margin:0 0 6px"><a href="instructivo.html">📖 Instructivo paso a paso</a></p>
 
     <div id="vista-hoy">
       <h3 style="margin:4px 0 8px">Mis servicios de hoy</h3>
@@ -152,7 +310,7 @@
 
       <div class="card">
         <p style="margin:0"><strong>Nuevo desplazamiento</strong></p>
-        <p class="mini">Para moverte entre puntos (de tu casa o del término de tu ruta al especial, del especial a tu casa, a la planta o a tu servicio regular).</p>
+        <p class="mini">Para moverte entre puntos: de tu casa al especial, del especial a tu casa, a la planta o a tu ruta.</p>
         <label>Desde</label>
         <select id="d-origen"></select>
         <label>Hacia</label>
@@ -167,8 +325,48 @@
       <h3 style="margin:4px 0 8px">Mis servicios anteriores (solo consulta)</h3>
       <div id="lista-hist"></div>
     </div>
+
+    <button id="btn-sos" type="button">🆘 EMERGENCIA</button>
   </section>
 </main>
+
+<!-- ALERTA DE EXCESO DE VELOCIDAD (franja superior; se quita sola al bajar
+     del límite o con un toque; no bloquea la app ni el GPS) -->
+<div id="exceso-banner" class="oculto" role="alert">
+  <p class="exc-tit">⚠️ REBAJASTE EL LÍMITE DE VELOCIDAD</p>
+  <p class="exc-dato" id="exceso-dato"></p>
+</div>
+
+<!-- PANTALLA DE VELOCIDAD (sobrepuesta: aparece al iniciar cualquier tramo,
+     desde el primer «inicio de recorrido»; velocímetro enorme, km y límite,
+     y abajo UN solo botón grande con el siguiente paso del flujo) -->
+<div id="vel-overlay" class="oculto">
+  <button id="btn-sos-vel" type="button" aria-label="Emergencia">🆘</button>
+  <p class="vel-nombre" id="vel-nombre">Recorrido en curso</p>
+  <div class="velocimetro" id="velocimetro"><span class="vel-num" id="vel-actual">0</span><span class="vel-unidad">km/h</span></div>
+  <p class="vel-lim">Límite de este servicio: <strong id="vel-limite">—</strong> km/h</p>
+  <p class="odo">🛣️ Llevas <strong id="odo-tramo">0.0</strong> km de este tramo<span id="odo-servicio"></span></p>
+  <p class="mini vel-datos" id="tramo-datos">Registrando GPS cada minuto…</p>
+  <button class="b-verde" id="btn-vel" type="button">Terminar tramo</button>
+</div>
+
+<!-- ALERTA DE MONITOREO (pantalla completa, colores SETTEPI) -->
+<div id="alerta-overlay" class="oculto">
+  <div class="alerta-ico" aria-hidden="true">⚠️</div>
+  <p class="alerta-tit">MENSAJE DE MONITOREO</p>
+  <p id="alerta-texto"></p>
+  <button id="btn-enterado" type="button">✅ Enterado</button>
+</div>
+
+<!-- CONFIRMACIÓN ANIMADA «¡Listo!» (breve, al cerrar cada paso de la cadena;
+     se quita sola y presenta el siguiente paso) -->
+<div id="listo-overlay" class="oculto" onclick="cerrarListo()">
+  <div class="listo-caja">
+    <svg class="listo-check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
+    <p class="listo-tit" id="listo-tit">¡Listo!</p>
+    <p class="listo-sub" id="listo-sub"></p>
+  </div>
+</div>
 
 <script src="./config.js"></script>
 <script>
@@ -181,6 +379,40 @@ let serviciosHoy = [];
 let confirmaciones = {};    // servicio_id -> {ENTRADA:row, SALIDA:row}
 let tramoAbierto = null;    // fila de tramos
 let gpsTimer = null, ultimoPunto = null, wakeLock = null;
+/* --- paquete de enganche --- */
+let trivia = null;          // {preguntas:[], idx, aciertos, respondida}
+let alertTimer = null, colaAlertas = [], alertaActual = null, alertaVozTimer = null;
+let sosArmado = false, sosTimer = null, ultimoGPS = null;
+/* --- velocímetro, odómetro y alerta de exceso (solo con tramo abierto) --- */
+const LIMITE_LOCAL = 60, LIMITE_FORANEO = 80;   // km/h, límites de Hector
+/* Fase visual de la cadena por servicio (solo para el indicador de pasos:
+   no toca datos ni operaciones; se alimenta de abrir/cerrar tramos). */
+let faseTramos = {};              // servicio_id -> {ida:""|"abierto"|"hecho", regreso:ídem}
+/* --- flujo de botones dictado por Hector (2026-12-17 ~20:00) --- */
+let tramosHoy = [];               // tramos (abiertos y cerrados) de mis servicios de hoy
+let estancia = {};                // servicio_id -> true: esperando en el destino (sin GPS/km)
+let listoRegreso = {};            // servicio_id -> true: ya tocó «Salida del especial»
+let listoTimer = null;            // temporizador de la pantalla «¡Listo!»
+let velActual = null;             // última velocidad conocida (km/h)
+let kmTramoActual = 0;            // odómetro del tramo abierto (suma de km_tramo)
+let kmServicioBase = 0;           // km de los tramos YA cerrados del mismo folio
+let exceso = {activo:false, ultima:0, oculto:false};
+let audioCtx = null;
+
+/* ===== ESTRELLAS ACUMULABLES — REGLAS DE CONVERSIÓN (ÚNICO LUGAR) =====
+   - 1 estrella por cada acierto de la trivia diaria de seguridad vial.
+   - 1 estrella EXTRA si la trivia es perfecta (3 de 3): un día perfecto da 4.
+   - 1 estrella por cada confirmación (entrada o salida) hecha ANTES de la
+     hora programada del hito (la misma prueba de confirmacionTemprana()).
+   Se guardan en el ledger `puntos` con concepto 'ESTRELLA' y referencia
+   anti-duplicado: 'estrella:trivia:YYYY-MM-DD' / 'estrella:<servicio_id>:<tipo>'.
+   Son ACUMULADAS de por vida (no se reinician con el ciclo mensual del puntaje).
+   META: cada 100 estrellas = 1 premio (obsequio que entrega Hector). Al
+   llegar, la app celebra y el tablero marca «🎁 Premio por reclamar» hasta
+   que Hector lo entrega (operadores.premios_reclamados); el conteo SIGUE
+   acumulando después de cada 100 (la siguiente meta es el siguiente 100). */
+const ESTRELLAS_META = 100;
+let estrellasInfo = null;   // {total, reclamados}
 
 /* ---------- utilidades ---------- */
 const $ = (id) => document.getElementById(id);
@@ -192,6 +424,32 @@ function horaMX(ts){
   return new Intl.DateTimeFormat("es-MX",{timeZone:"America/Mexico_City",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(ts));
 }
 function msg(t){ $("msg").textContent = t || ""; if(t) setTimeout(()=>{ if($("msg").textContent===t) $("msg").textContent=""; }, 6000); }
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function esSoloEstrellas(s){ return /^[\s☆★]+$/.test(String(s || "")); }
+function comentarioDe(s){
+  const c = (s.comentario_cliente || s.incidencia || "").trim();
+  return (c && !esSoloEstrellas(c)) ? c : "";
+}
+/* Ciclo MENSUAL (mes calendario): misma regla en la app y en la sync. */
+function cicloActual(){ return hoyMX().slice(0,7); }   // 'YYYY-MM'
+function nivelDe(calif){ return calif >= 9.0 ? "Oro" : (calif >= 7.5 ? "Plata" : "Bronce"); }
+function minutosHoraProg(txt){
+  const m = /^\s*(\d{1,2}):(\d{2})/.exec(txt || "");
+  return m ? (Number(m[1])*60 + Number(m[2])) : null;
+}
+function minutosAhoraMX(){
+  const p = new Intl.DateTimeFormat("en-GB",{timeZone:"America/Mexico_City",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
+  const [h,mi] = p.split(":"); return Number(h)*60 + Number(mi);
+}
+/* ¿La confirmación cae ANTES del hito programado? (para el bono de puntos) */
+function confirmacionTemprana(servicio, tipo){
+  if(!servicio || !servicio.fecha) return false;
+  const hoy = hoyMX();
+  if(hoy < servicio.fecha) return true;
+  if(hoy > servicio.fecha) return false;
+  const prog = minutosHoraProg(tipo === "ENTRADA" ? servicio.hora_inicio_prog : servicio.hora_regreso_prog);
+  return prog !== null && minutosAhoraMX() < prog;
+}
 function haversine(a,b){
   const R=6371, dLat=(b.lat-a.lat)*Math.PI/180, dLng=(b.lng-a.lng)*Math.PI/180;
   const s=Math.sin(dLat/2)**2 + Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;
@@ -214,26 +472,87 @@ function posicion(){
   });
 }
 
-/* ---------- login ---------- */
+/* ---------- login: nómina + apellido (como Base de Placas) ---------- */
+const PARTICULAS = ["DE","DEL","LA","LOS","LAS"];
+/* Comparación sin mayúsculas ni acentos (Ñ cuenta como N en ambos lados). */
+function normTxt(s){
+  return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z ]/g," ").replace(/\s+/g," ").trim();
+}
+/* Consume un apellido desde la posición i: partículas encadenadas + palabra
+   (DE LA LUZ, DE LOS SANTOS, DEL CARMEN); sin partícula, una sola palabra.
+   LA MISMA regla vive en gamificacion.sql y en sync.py (derivar_apellidos). */
+function consumirApellido(w, i){
+  const partes = [];
+  while(i < w.length && PARTICULAS.includes(w[i]) && partes.length < 3){ partes.push(w[i]); i++; }
+  if(partes.length && i < w.length){ partes.push(w[i]); i++; }
+  if(!partes.length && i < w.length){ partes.push(w[i]); i++; }
+  return [partes.join(" "), i];
+}
+function derivarApellidos(nombre){
+  const w = normTxt(nombre).split(" ").filter(Boolean);
+  if(!w.length) return {paterno:"", materno:""};
+  const [paterno, i] = consumirApellido(w, 0);
+  const [materno] = consumirApellido(w, i);
+  return {paterno, materno};
+}
+/* Acepta el apellido paterno O el materno. Si la base aún no trae los
+   apellidos (o vienen vacíos), se derivan del nombre con la misma regla.
+   Para apellidos compuestos con partícula (DE LA LUZ) también acepta la
+   forma sin la partícula inicial (LA LUZ) y la palabra final (LUZ). */
+function apellidoCoincide(op, entrada){
+  const e = normTxt(entrada);
+  if(!e) return false;
+  let p = normTxt(op.apellido_paterno), m = normTxt(op.apellido_materno);
+  if(!p && !m){ const d = derivarApellidos(op.nombre); p = d.paterno; m = d.materno; }
+  const cand = new Set();
+  for(const c of [p, m]){
+    if(!c) continue;
+    cand.add(c);
+    const partes = c.split(" ");
+    if(partes.length > 1 && PARTICULAS.includes(partes[0])){
+      cand.add(partes.slice(1).join(" "));
+      cand.add(partes[partes.length - 1]);
+    }
+  }
+  return cand.has(e);
+}
 async function login(){
-  const nomina = $("in-nomina").value.trim(), tel = $("in-telefono").value.replace(/\D/g,"");
+  const nomina = $("in-nomina").value.trim(), ap = $("in-apellido").value;
+  const btnL = $("btn-login");
+  if(btnL.disabled) return;   // un solo clic también al entrar
+  btnL.disabled = true;
   $("login-msg").textContent = "Verificando…";
   try{
-    const rows = await sb(`operadores?nomina=eq.${encodeURIComponent(nomina)}&telefono=eq.${encodeURIComponent(tel)}&activo=eq.true&select=nomina,nombre`);
-    if(!rows || !rows.length){ $("login-msg").textContent = "Datos no encontrados. Revisa tu nómina y tu teléfono."; return; }
-    yo = rows[0];
+    let rows = null;
+    try{
+      rows = await sb(`operadores?nomina=eq.${encodeURIComponent(nomina)}&activo=eq.true&select=nomina,nombre,apellido_paterno,apellido_materno`);
+    }catch(e){
+      // Columnas de apellido aún no creadas (falta gamificacion.sql): se deriva del nombre.
+      rows = await sb(`operadores?nomina=eq.${encodeURIComponent(nomina)}&activo=eq.true&select=nomina,nombre`);
+    }
+    if(!rows || !rows.length){ $("login-msg").textContent = "Nómina no encontrada. Revisa tu número de nómina."; return; }
+    const op = rows[0];
+    if(!apellidoCoincide(op, ap)){ $("login-msg").textContent = "Ese apellido no coincide con tu nómina. Escribe tu apellido paterno o materno."; return; }
+    yo = {nomina: op.nomina, nombre: op.nombre};
     localStorage.setItem("se_sesion", JSON.stringify(yo));
     entrar();
   }catch(e){ $("login-msg").textContent = "No se pudo verificar. Revisa tu conexión e inténtalo de nuevo."; }
+  finally{ btnL.disabled = false; }
 }
 function entrar(){
   $("vista-login").classList.add("oculto");
   $("vista-app").classList.remove("oculto");
+  document.body.classList.add("con-sos");
   $("quien").textContent = yo.nombre + " · Nómina " + yo.nomina;
   cargarHoy(); recuperarTramo();
+  cargarEstrellas(); cargarTrivia(); cargarCiclo(); iniciarAlertas();
+  cargarReconocimiento();
 }
 function salir(){
   localStorage.removeItem("se_sesion");
+  if(alertTimer){ clearInterval(alertTimer); alertTimer = null; }
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  ocultarBannerExceso(); exceso = {activo:false, ultima:0, oculto:false};
   detenerGPS(); location.reload();
 }
 
@@ -249,9 +568,21 @@ async function cargarHoy(){
   }
   const sel = $("d-servicio");
   sel.innerHTML = '<option value="">— Ninguno —</option>' + serviciosHoy.map(s=>`<option value="${s.id}">Folio ${s.folio} · ${s.cliente||""}</option>`).join("");
+  await refrescarTramos();
   pintarServicios();
+  destacarSiguiente(true);   // sin scroll: solo deja marcado el botón que sigue
+}
+/* Tramos de mis servicios de hoy: con ellos se deriva la FASE del flujo de
+   botones de cada folio (ver faseDe), también tras recargar la app. */
+async function refrescarTramos(){
+  try{
+    if(!serviciosHoy.length){ tramosHoy = []; return; }
+    const ids = serviciosHoy.map(s=>s.id).join(",");
+    tramosHoy = await sb(`tramos?nomina=eq.${yo.nomina}&servicio_id=in.(${ids})&order=inicio_ts.asc&select=*`) || [];
+  }catch(e){}
 }
 function estadoServicio(s){
+  if(s.monitoreo_estatus === "CANCELADO") return ["Cancelado por Monitoreo","cancelado"];
   const c = confirmaciones[s.id] || {};
   if(c.SALIDA) return ["Salida confirmada","ok"];
   if(c.ENTRADA) return ["Entrada confirmada","ok"];
@@ -259,78 +590,514 @@ function estadoServicio(s){
 }
 function pintarServicios(){
   const c = $("lista-servicios");
-  if(!serviciosHoy.length){ c.innerHTML = '<div class="card"><p class="mini">No tienes servicios especiales asignados hoy.</p></div>'; return; }
+  if(!serviciosHoy.length){ c.innerHTML = '<div class="card"><p style="font-size:17px;font-weight:800;color:var(--azul);margin:2px 0 4px">Hoy no tienes servicios especiales asignados</p><p class="mini" style="margin:0">Cuando te asignen un servicio especial, aparecerá aquí automáticamente.</p></div>'; return; }
   c.innerHTML = serviciosHoy.map(s=>{
     const conf = confirmaciones[s.id] || {};
     const [txt, cls] = estadoServicio(s);
+    const cancelado = s.monitoreo_estatus === "CANCELADO";
+    const com = comentarioDe(s);
     return `<div class="card">
       <div class="fila"><span class="folio">Folio ${s.folio} · ${s.cliente||""}</span><span class="estado ${cls}">${txt}</span></div>
       <p style="margin:8px 0 2px"><strong>${s.origen||""}</strong> → <strong>${s.destino||""}</strong></p>
       <p class="mini" style="margin:2px 0">Inicio ${s.hora_inicio_prog||"—"} · Regreso ${s.hora_regreso_prog||"—"} · ${s.tipo_unidad||""} ${s.placas?("· "+s.placas):""} ${s.unidad_texto?("· Unidad "+s.unidad_texto):""}</p>
+      ${cancelado ? "" : pasosHTML(s)}
+      ${s.monitoreo_estatus && !cancelado ? `<p class="mon-mini" style="margin:2px 0">Monitoreo: ${esc(s.monitoreo_estatus)}</p>` : ""}
+      ${com ? `<div class="comentario">💬 <strong>Comentario del cliente:</strong> ${esc(com)}</div>` : ""}
       ${s.mapa_ruta ? `<p style="margin:4px 0"><a class="mapa" href="${s.mapa_ruta}" target="_blank" rel="noopener">Ver ruta en Maps</a></p>` : ""}
-      <button class="b-azul" ${conf.ENTRADA?"disabled":""} onclick="confirmar('${s.id}','ENTRADA')">${conf.ENTRADA?("✓ Entrada confirmada "+horaMX(conf.ENTRADA.fecha_hora)):"Confirmar entrada"}</button>
-      <button class="b-azul" ${conf.SALIDA?"disabled":""} onclick="confirmar('${s.id}','SALIDA')">${conf.SALIDA?("✓ Salida confirmada "+horaMX(conf.SALIDA.fecha_hora)):"Confirmar salida / regreso"}</button>
-      <button class="b-verde" onclick="llegue('${s.id}')">Llegué al servicio especial</button>
-      <button class="b-amarillo" onclick="inicioRegreso('${s.id}')">Inicio del servicio especial de regreso</button>
-      <button class="b-gris" onclick="terminoRegreso('${s.id}')">Término del servicio especial de regreso</button>
+      ${cancelado ? "" : botonesHTML(s, faseDe(s), conf)}
     </div>`;
   }).join("");
 }
-async function confirmar(servicioId, tipo){
+/* ---------- FLUJO DE BOTONES DEL OPERADOR (Hector, 2026-12-17 ~20:00) ----------
+   Botones MUY específicos, con estos nombres y este orden, mapeados al
+   modelo de datos existente (tramos DESPLAZAMIENTO/SERVICIO, es_regreso,
+   destinos CASA/TERMINO_RUTA/PLANTA/SERVICIO_REGULAR/ESPECIAL):
+
+   IDA:      «Iniciar desplazamiento» → «Llegué al punto del especial» →
+             «Iniciar servicio del especial» → «Llegué al destino» → en el
+             destino: «Regreso a mi casa» · «Regreso al punto» · «Estancia»
+   REGRESO:  «Salida del especial» o «Ir por el especial» → (si fue por él)
+             «Llegué al punto del especial» → «Inicio el regreso» →
+             «Termino el regreso» → «Desplazamiento a mi casa» o
+             «Desplazamiento al punto» → «Servicio especial terminado»
+
+   MAPEO: «Iniciar desplazamiento» (tarjeta) e «Ir por el especial» abren un
+   tramo DESPLAZAMIENTO con destino ESPECIAL; «Iniciar servicio del
+   especial» abre el tramo SERVICIO (es_regreso=false); «Inicio el regreso»
+   abre el SERVICIO con es_regreso=true; «Regreso a mi casa» /
+   «Desplazamiento a mi casa» = DESPLAZAMIENTO a CASA; «Regreso al punto» /
+   «Desplazamiento al punto» = DESPLAZAMIENTO a TERMINO_RUTA (el punto de
+   su ruta); «Servicio especial terminado» cierra el tramo final si lo hay
+   y registra la confirmación SALIDA. «Salida del especial» NO abre tramo:
+   marca que el operador ya está en el punto (p. ej. tras la Estancia) y
+   presenta «Inicio el regreso». ESTANCIA = espera en el destino SIN tramo
+   abierto: no se registra GPS ni kilómetros mientras espera (no se mueve);
+   es solo un estado visual, y de ahí sale con «Salida del especial».
+   Las llegadas («Llegué…», «Termino el regreso», «Servicio especial
+   terminado») viven en el botón grande de la PANTALLA DE VELOCIDAD.
+   La FASE de cada folio se deriva de sus tramos + confirmaciones (se
+   recupera sola si la app se recarga); Estancia y «Salida del especial»
+   son memoria de la sesión. */
+function tramosDe(sid){ return tramosHoy.filter(t=>t.servicio_id===sid); }
+function tramoCerrado(sid, pred){ return tramosDe(sid).filter(t=>t.estado==="CERRADO" && pred(t)); }
+function idaCerrada(sid){ return tramosDe(sid).some(t=>t.tipo_tramo==="SERVICIO" && !t.es_regreso && t.estado==="CERRADO"); }
+function regresoCerrado(sid){ return tramosDe(sid).some(t=>t.tipo_tramo==="SERVICIO" && t.es_regreso && t.estado==="CERRADO"); }
+function faseDe(s){
+  const conf = confirmaciones[s.id] || {};
+  if(conf.SALIDA) return "fin";
+  const t = tramoAbierto;
+  if(t && t.servicio_id === s.id){
+    if(t.tipo_tramo === "SERVICIO") return t.es_regreso ? "regreso" : "ida";
+    if(t.destino_tipo === "ESPECIAL") return idaCerrada(s.id) ? "desp-regreso" : "desp-ida";
+    return regresoCerrado(s.id) ? "desp-final" : "desp-fuera";
+  }
+  if(estancia[s.id]) return "estancia";
+  if(regresoCerrado(s.id)) return "post-regreso";
+  if(listoRegreso[s.id]) return "en-punto-regreso";
+  if(idaCerrada(s.id)){
+    const ida = tramosDe(s.id).find(x=>x.tipo_tramo==="SERVICIO" && !x.es_regreso);
+    const desp = tramoCerrado(s.id, x=>x.tipo_tramo==="DESPLAZAMIENTO" && (!ida || (x.inicio_ts||"") >= (ida.inicio_ts||"")));
+    if(desp.length) return desp[desp.length-1].destino_tipo === "ESPECIAL" ? "en-punto-regreso" : "fuera";
+    return "en-destino";
+  }
+  if(tramoCerrado(s.id, x=>x.tipo_tramo==="DESPLAZAMIENTO" && x.destino_tipo==="ESPECIAL").length) return "en-punto";
+  return "inicio";
+}
+/* Botones de la tarjeta según la fase. La clase «principal» marca el botón
+   del siguiente paso: destacarSiguiente() lo deja pulsando. */
+function botonesHTML(s, fase, conf){
+  const id = s.id;
+  const nota = t=>`<p class="mini" style="margin:10px 0 0">${t}</p>`;
+  const enCurso = nota("🛣️ Recorrido en curso: tu velocidad y tus kilómetros van en la pantalla de velocidad.");
+  const terminado = `<button class="b-gris" onclick="servicioTerminado('${id}',this)">Servicio especial terminado</button>`;
+  switch(fase){
+    case "inicio": return (conf.ENTRADA ? "" : `<button class="b-azul principal" onclick="confirmar('${id}','ENTRADA',this)">Confirmar entrada</button>`)
+      + `<button class="b-azul${conf.ENTRADA ? " principal" : ""}" onclick="iniciarDespEspecial('${id}',this)">Iniciar desplazamiento</button>`
+      + `<button class="b-verde" onclick="iniciarServicio('${id}',this)">Iniciar servicio del especial</button>`;
+    case "en-punto": return (conf.ENTRADA ? "" : `<button class="b-azul" onclick="confirmar('${id}','ENTRADA',this)">Confirmar entrada</button>`)
+      + `<button class="b-verde principal" onclick="iniciarServicio('${id}',this)">Iniciar servicio del especial</button>`;
+    case "desp-ida": case "ida": case "desp-regreso": case "regreso": case "desp-fuera": case "desp-final":
+      return enCurso;
+    case "en-destino": return `<button class="b-azul" onclick="regresoCasa('${id}',this)">Regreso a mi casa</button>`
+      + `<button class="b-azul" onclick="regresoPunto('${id}',this)">Regreso al punto</button>`
+      + `<button class="b-gris" onclick="entrarEstancia('${id}')">Estancia</button>`
+      + nota("Para el regreso:")
+      + `<button class="b-amarillo" onclick="salidaEspecial('${id}',this)">Salida del especial</button>`
+      + `<button class="b-amarillo" onclick="irPorEspecial('${id}',this)">Ir por el especial</button>`
+      + terminado;
+    case "estancia": return nota("⏸️ Estás en estancia en el destino: mientras esperas no se registra GPS ni kilómetros.")
+      + `<button class="b-amarillo principal" onclick="salidaEspecial('${id}',this)">Salida del especial</button>`
+      + `<button class="b-gris" onclick="salirEstancia('${id}')">Salir de la estancia</button>`;
+    case "fuera": return `<button class="b-amarillo" onclick="salidaEspecial('${id}',this)">Salida del especial</button>`
+      + `<button class="b-amarillo principal" onclick="irPorEspecial('${id}',this)">Ir por el especial</button>`
+      + terminado;
+    case "en-punto-regreso": return `<button class="b-amarillo principal" onclick="inicioRegreso('${id}',this)">Inicio el regreso</button>`;
+    case "post-regreso": return `<button class="b-azul" onclick="regresoCasa('${id}',this)">Desplazamiento a mi casa</button>`
+      + `<button class="b-azul" onclick="regresoPunto('${id}',this)">Desplazamiento al punto</button>`
+      + terminado;
+    case "fin": return nota("✅ Servicio especial terminado");
+    default: return "";
+  }
+}
+/* ---------- CADENA GUIADA: indicador de pasos + «¡Listo!» + siguiente paso ----------
+   El operador ve dónde va (pasos Camino → Servicio → Regreso → Fin), al
+   cerrar un paso sale la palomita animada «¡Listo!» y enseguida el botón del
+   siguiente paso se presenta solo, destacado y con scroll suave. El clic
+   sigue siendo suyo (regla de un solo clic intacta). */
+function pasosHTML(s){
+  const fase = faseDe(s);
+  const idaC = idaCerrada(s.id), regC = regresoCerrado(s.id);
+  const despHecho = tramoCerrado(s.id, x=>x.tipo_tramo==="DESPLAZAMIENTO" && x.destino_tipo==="ESPECIAL").length > 0;
+  const estCam = (despHecho || idaC || ["en-punto","ida","en-destino","estancia","fuera","desp-regreso","en-punto-regreso","regreso","post-regreso","desp-final","fin"].includes(fase)) ? "hecho" : (fase==="desp-ida" ? "ahora" : "sigue");
+  const estIda = idaC ? "hecho" : (fase==="ida" ? "ahora" : "sigue");
+  const estReg = regC ? "hecho" : (["desp-regreso","en-punto-regreso","regreso"].includes(fase) ? "ahora" : "sigue");
+  const estFin = fase==="fin" ? "hecho" : (fase==="desp-final" ? "ahora" : "sigue");
+  const pasos = [
+    {icono:"🚐", txt:"Camino",   est:estCam},
+    {icono:"📍", txt:"Servicio", est:estIda},
+    {icono:"🔙", txt:"Regreso",  est:estReg},
+    {icono:"🏁", txt:"Fin",      est:estFin}
+  ];
+  const conf = confirmaciones[s.id] || {};
+  const siguePorFase = {
+    "inicio": conf.ENTRADA ? "👉 Sigue: <strong>Iniciar desplazamiento</strong>" : "👉 Primero: <strong>confirma tu entrada</strong>",
+    "desp-ida": "Vas en <strong>Camino</strong> 🚐 · sigue <strong>Llegué al punto del especial</strong>",
+    "en-punto": "👉 Sigue: <strong>Iniciar servicio del especial</strong>",
+    "ida": "Vas en el <strong>Servicio</strong> 📍 · sigue <strong>Llegué al destino</strong>",
+    "en-destino": "Llegaste al <strong>destino</strong> 🏁 · elige: regreso a casa, al punto o estancia",
+    "estancia": "⏸️ En <strong>estancia</strong> · sigue: <strong>Salida del especial</strong>",
+    "fuera": "👉 Sigue el regreso: <strong>Ir por el especial</strong>",
+    "desp-regreso": "Vas por el especial 🚐 · sigue <strong>Llegué al punto del especial</strong>",
+    "en-punto-regreso": "👉 Sigue: <strong>Inicio el regreso</strong>",
+    "regreso": "Vas en el <strong>Regreso</strong> 🔙 · sigue <strong>Termino el regreso</strong>",
+    "post-regreso": "👉 Sigue: <strong>Desplazamiento a mi casa</strong> o <strong>al punto</strong>",
+    "desp-final": "Último tramo 🚐 · sigue: <strong>Servicio especial terminado</strong>",
+    "fin": "🎉 ¡Servicio terminado!"
+  };
+  const sigueTxt = siguePorFase[fase] || "";
+  return `<div class="pasos">${pasos.map(p=>`<div class="paso ${p.est}"><span class="bola">${p.est==="hecho" ? "✓" : p.icono}</span><span class="paso-txt">${p.txt}</span></div>`).join("")}</div>` +
+         (sigueTxt ? `<p class="pasos-sigue">${sigueTxt}</p>` : "");
+}
+function celebrar(titulo, sub){
+  try{
+    const o = $("listo-overlay"); if(!o) return;
+    $("listo-tit").textContent = titulo || "¡Listo!";
+    $("listo-sub").textContent = sub || "";
+    o.classList.remove("oculto");
+    o.classList.remove("visible"); void o.offsetWidth; o.classList.add("visible");  // reinicia el trazo de la palomita
+    if(navigator.vibrate) navigator.vibrate(60);
+    clearTimeout(listoTimer);
+    listoTimer = setTimeout(cerrarListo, 1600);
+  }catch(e){}
+}
+function cerrarListo(){
+  const o = $("listo-overlay"); if(!o) return;
+  clearTimeout(listoTimer);
+  o.classList.add("oculto"); o.classList.remove("visible");
+  destacarSiguiente(false);   // presenta el siguiente paso, destacado
+}
+function destacarSiguiente(sinScroll){
+  try{
+    document.querySelectorAll(".siguiente").forEach(e=>e.classList.remove("siguiente"));
+    if(tramoAbierto) return;   // con tramo abierto manda la pantalla de velocidad
+    for(const card of document.querySelectorAll("#lista-servicios .card")){
+      const est = card.querySelector(".estado");
+      if(est && /Salida confirmada|Cancelado/.test(est.textContent)) continue;   // ese folio ya cerró
+      const b = card.querySelector("button.principal:not(:disabled)") || card.querySelector("button:not(:disabled)");
+      if(b){ b.classList.add("siguiente"); if(!sinScroll) b.scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(()=>b.classList.remove("siguiente"), 4500); return; }
+    }
+  }catch(e){}
+}
+
+/* ---------- REGLA DE UN SOLO CLIC (Hector, 2026-12-17) ----------
+   Todo botón de acción se bloquea tras el primer clic: la acción es de
+   una sola vez y queda registrada (es la huella inmutable). Si la
+   operación FALLA (sin señal o error del servidor), el botón se reactiva
+   solo para reintentar: no se pierde el registro por un error de red. */
+function bloquearBoton(btn, texto){
+  if(!btn) return ()=>{};
+  if(btn.disabled) return null;      // ya hubo clic: el llamador aborta
+  btn.disabled = true;
+  btn.style.opacity = ".6";
+  const original = btn.innerHTML;
+  if(texto) btn.innerHTML = texto;
+  return ()=>{ btn.disabled = false; btn.style.opacity = ""; btn.innerHTML = original; };
+}
+async function confirmar(servicioId, tipo, btn){
+  const soltar = bloquearBoton(btn, "⏳ Registrando…");
+  if(!soltar) return;   // segundo clic: se ignora
+  if(confirmaciones[servicioId] && confirmaciones[servicioId][tipo]){ soltar(); return; }  // ya confirmado: sin duplicar
+  const s = serviciosHoy.find(x=>x.id===servicioId);
+  if(s && s.monitoreo_estatus === "CANCELADO"){ soltar(); msg("Este servicio fue cancelado por Monitoreo."); return; }
   let lat=null, lng=null;
   try{ const p = await posicion(); lat=p.coords.latitude; lng=p.coords.longitude; }catch(e){}
-  await sb("confirmaciones", {method:"POST", body:{servicio_id:servicioId, nomina:yo.nomina, tipo, lat, lng}});
-  msg(tipo==="ENTRADA" ? "Entrada confirmada. Gracias." : "Salida confirmada. Gracias.");
-  await cargarHoy();
+  try{
+    await sb("confirmaciones", {method:"POST", body:{servicio_id:servicioId, nomina:yo.nomina, tipo, lat, lng}});
+  }catch(e){
+    soltar();
+    msg("Sin conexión: no se pudo confirmar. Inténtalo de nuevo.");
+    return;
+  }
+  // Éxito: el botón queda bloqueado; cargarHoy() repinta la tarjeta ya confirmada.
+  celebrar("¡Listo!", tipo==="ENTRADA" ? "Entrada confirmada ✅" : "Salida confirmada ✅");
+  await sumarPuntosConfirmacion(servicioId, tipo);
+  await cargarHoy(); cargarCiclo(); cargarEstrellas();
+}
+/* Puntos por confirmar: +10, y +10 extra si es ANTES del hito programado.
+   Estrella: +1 si la confirmación es ANTES del hito (reglas al inicio). */
+async function sumarPuntosConfirmacion(servicioId, tipo){
+  try{
+    const ref = servicioId + ":" + tipo;
+    const ya = await sb(`puntos?operador_nomina=eq.${yo.nomina}&concepto=eq.CONFIRMACION&referencia=eq.${encodeURIComponent(ref)}&select=id`);
+    if(ya && ya.length) return;
+    const s = serviciosHoy.find(x=>x.id===servicioId);
+    const temprana = confirmacionTemprana(s, tipo);
+    const pts = 10 + (temprana ? 10 : 0);
+    await sb("puntos", {method:"POST", prefer:"return=minimal",
+      body:{operador_nomina:yo.nomina, fecha:hoyMX(), concepto:"CONFIRMACION", puntos:pts, referencia:ref}});
+    if(temprana) await sumarEstrella("estrella:" + ref, 1);
+  }catch(e){ /* la tabla puntos llega con gamificacion.sql; si aún no existe, no pasa nada */ }
+}
+
+/* ---------- estrellas acumulables (ver reglas al inicio del script) ---------- */
+async function sumarEstrella(referencia, cantidad){
+  try{
+    const ya = await sb(`puntos?operador_nomina=eq.${yo.nomina}&concepto=eq.ESTRELLA&referencia=eq.${encodeURIComponent(referencia)}&select=id`);
+    if(ya && ya.length) return;
+    await sb("puntos", {method:"POST", prefer:"return=minimal",
+      body:{operador_nomina:yo.nomina, fecha:hoyMX(), concepto:"ESTRELLA", puntos:cantidad, referencia}});
+  }catch(e){ /* gamificación aún no activa: no estorba */ }
+}
+async function cargarEstrellas(){
+  try{
+    const rows = await sb(`puntos?operador_nomina=eq.${yo.nomina}&concepto=eq.ESTRELLA&select=puntos`) || [];
+    const total = rows.reduce((a,p)=>a+(Number(p.puntos)||0),0);
+    let reclamados = 0;
+    try{
+      const yo2 = await sb(`operadores?nomina=eq.${yo.nomina}&select=premios_reclamados`);
+      if(yo2 && yo2.length) reclamados = Number(yo2[0].premios_reclamados) || 0;
+    }catch(e){ /* la columna llega con gamificacion.sql */ }
+    estrellasInfo = {total, reclamados};
+  }catch(e){ estrellasInfo = null; }
+  pintarEstrellas();
+}
+function premiosPendientes(){
+  return estrellasInfo ? Math.max(0, Math.floor(estrellasInfo.total / ESTRELLAS_META) - estrellasInfo.reclamados) : 0;
+}
+function pintarEstrellas(){
+  const panel = $("panel-estrellas");
+  if(!estrellasInfo){ panel.innerHTML = ""; return; }
+  const n = estrellasInfo.total, pend = premiosPendientes();
+  const enMeta = n % ESTRELLAS_META, faltan = ESTRELLAS_META - enMeta;
+  panel.innerHTML = `<div class="card estrellas-card">
+    <p class="estrellas-num">⭐ Ahorita tienes <strong>${n} estrellas</strong></p>
+    ${pend ? `<p class="estrellas-premio">🎉 ¡Llegaste a ${ESTRELLAS_META} estrellas! Reclama tu premio 🎁</p>` :
+      `<div class="barra"><div style="width:${enMeta}%"></div></div>
+       <p class="mini" style="margin:0">Te faltan ${faltan} para las ${ESTRELLAS_META} y tu premio 🎁 · Gana estrellas acertando la trivia de seguridad vial y confirmando antes de tu hora.</p>`}
+  </div>`;
+  const ce = $("ciclo-estrellas");
+  if(ce) ce.innerHTML = `⭐ <strong>${n} estrellas</strong> acumuladas${pend ? " · 🎁 ¡tienes un premio por reclamar!" : ` · te faltan ${faltan} para el premio 🎁`}`;
 }
 
 /* ---------- tramos y GPS ---------- */
-function pintarTramo(){
-  const p = $("panel-tramo");
-  if(!tramoAbierto){ p.innerHTML=""; return; }
-  const t = tramoAbierto;
-  const nombre = t.tipo_tramo==="SERVICIO"
+function nombreTramo(t){
+  return t.tipo_tramo==="SERVICIO"
     ? (t.es_regreso ? "Servicio especial de REGRESO" : "Servicio especial de IDA")
     : `Desplazamiento ${PUNTO_TXT[t.origen_tipo]} → ${PUNTO_TXT[t.destino_tipo]}`;
+}
+/* Tarjeta compacta del tramo en curso. El velocímetro YA NO va embebido
+   aquí (Hector, 2026-12-17 ~20:03): vive en la PANTALLA DE VELOCIDAD
+   sobrepuesta (#vel-overlay), que se abre sola al iniciar cada tramo. */
+function pintarTramo(){
+  const p = $("panel-tramo");
+  if(serviciosHoy.length) pintarServicios();   // la cadena (pasos) se mantiene al día en la tarjeta del folio
+  if(!tramoAbierto){ p.innerHTML=""; return; }
+  const t = tramoAbierto;
   p.innerHTML = `<div class="card tramo-abierto">
     <div class="fila"><strong>▶ Recorrido en curso</strong><span class="mini">desde ${horaMX(t.inicio_ts)}</span></div>
-    <p style="margin:6px 0">${nombre}</p>
-    <p class="mini" id="tramo-datos">Registrando GPS cada minuto…</p>
-    <button class="b-rojo" onclick="terminarTramo()">Terminar tramo</button>
+    <p style="margin:6px 0">${nombreTramo(t)}</p>
+    <p class="mini" style="margin:2px 0">Tu velocidad y tus kilómetros van en la <strong>pantalla de velocidad</strong>.</p>
+    <button class="b-azul" onclick="mostrarVel()">🏎️ Ver pantalla de velocidad</button>
+    <button class="b-rojo" onclick="terminarTramo(false, this)">Terminar tramo</button>
   </div>`;
+}
+/* ---------- PANTALLA DE VELOCIDAD sobrepuesta (Hector, 2026-12-17 ~20:03) ----------
+   Arranca desde la PRIMERA vez que el operador pone «inicio de recorrido»
+   (el primer tramo que abra, típicamente el desplazamiento inicial) y en
+   CADA tramo que inicie: desde ahí ya cuenta km y ya se posiciona esta
+   pantalla, no solo durante el servicio. Abajo trae UN solo botón grande
+   con el siguiente paso del flujo; al tocarlo, la pantalla se cierra con
+   la animación «¡Listo!» y se presenta el paso siguiente. La alerta de
+   exceso aparece ENCIMA de esta pantalla (su z-index es mayor). */
+function pintarVel(){
+  if(!tramoAbierto) return;
+  $("vel-nombre").textContent = nombreTramo(tramoAbierto);
+  $("vel-limite").textContent = limiteActual() || "—";
+  const paso = pasoVelActual();
+  const b = $("btn-vel");
+  b.disabled = false; b.style.opacity = ""; b.textContent = paso ? paso.txt : "Terminar tramo";
+  actualizarPanelTramo();
+}
+function mostrarVel(){ if(!tramoAbierto) return; pintarVel(); $("vel-overlay").classList.remove("oculto"); }
+function ocultarVel(){ $("vel-overlay").classList.add("oculto"); }
+/* El botón grande de la pantalla de velocidad, según el tramo abierto y la
+   fase del folio: es la LLEGADA del paso en curso del flujo de Hector. */
+function pasoVelActual(){
+  const t = tramoAbierto; if(!t) return null;
+  const s = t.servicio_id ? serviciosHoy.find(x=>x.id===t.servicio_id) : null;
+  if(t.tipo_tramo==="SERVICIO" && !t.es_regreso) return {txt:"Llegué al destino", fn:()=>cerrarPaso("destino")};
+  if(t.tipo_tramo==="SERVICIO" &&  t.es_regreso) return {txt:"Termino el regreso", fn:()=>cerrarPaso("regreso")};
+  if(!s) return {txt:"Terminar tramo", fn:()=>terminarTramo(false)};
+  if(t.destino_tipo==="ESPECIAL") return {txt:"Llegué al punto del especial", fn:()=>cerrarPaso("punto")};
+  if(regresoCerrado(s.id)) return {txt:"Servicio especial terminado", fn:()=>servicioTerminado(s.id, null)};
+  return {txt:(t.destino_tipo==="CASA" ? "Llegué a mi casa" : "Llegué al punto"), fn:()=>cerrarPaso("fuera")};
+}
+async function accionVel(btn){
+  const paso = pasoVelActual(); if(!paso) return;
+  const soltar = bloquearBoton(btn, "⏳ Registrando…");
+  if(!soltar) return;   // segundo clic: se ignora (un solo clic)
+  try{ await paso.fn(); }catch(e){ soltar(); msg("No se pudo registrar. Inténtalo de nuevo."); }
+}
+/* Cierra el tramo en curso desde la pantalla de velocidad: la pantalla se
+   cierra (terminarTramo la oculta), sale el «¡Listo!» y al quitarse se
+   presenta el siguiente paso del flujo en la tarjeta. */
+async function cerrarPaso(tipo){
+  await terminarTramo(true);
+  if(tramoAbierto) return;   // no se cerró (sin conexión): la pantalla sigue abierta
+  const textos = {punto:"Ya estás en el punto del especial 📍", destino:"Llegaste al destino 🏁", regreso:"Regreso terminado 🔙", fuera:"Llegaste ✅"};
+  celebrar("¡Listo!", textos[tipo] || "Paso registrado ✅");
+  pintarServicios();
+}
+/* Límite del folio en curso: LOCAL 60 / FORÁNEO 80. En un desplazamiento
+   sin folio ligado se usa el límite foráneo (80), el más permisivo. */
+function limiteActual(){
+  if(!tramoAbierto) return null;
+  const s = serviciosHoy.find(x=>x.id===tramoAbierto.servicio_id);
+  const t = s ? String(s.tipo_serv || "").toUpperCase() : "";
+  return t.startsWith("LOCAL") ? LIMITE_LOCAL : LIMITE_FORANEO;
+}
+function actualizarPanelTramo(){
+  const v = $("vel-actual");
+  if(v) v.textContent = velActual === null ? "0" : String(Math.round(velActual));
+  const caja = $("velocimetro");
+  if(caja) caja.classList.toggle("exceso", velActual !== null && limiteActual() !== null && velActual > limiteActual());
+  const o = $("odo-tramo");
+  if(o) o.textContent = kmTramoActual.toFixed(1);
+  const os = $("odo-servicio");
+  if(os){
+    if(tramoAbierto && tramoAbierto.servicio_id){
+      const s = serviciosHoy.find(x=>x.id===tramoAbierto.servicio_id);
+      os.textContent = ` · del servicio${s ? " (folio " + s.folio + ")" : ""}: ${(kmServicioBase + kmTramoActual).toFixed(1)} km`;
+    } else os.textContent = "";
+  }
+}
+/* Suma los km de los tramos YA cerrados del mismo folio (dato secundario
+   del odómetro); el tramo abierto se suma aparte con kmTramoActual. */
+async function cargarKmServicio(){
+  kmServicioBase = 0;
+  if(!tramoAbierto || !tramoAbierto.servicio_id) { actualizarPanelTramo(); return; }
+  try{
+    const rows = await sb(`tramos?servicio_id=eq.${tramoAbierto.servicio_id}&estado=eq.CERRADO&select=km`) || [];
+    kmServicioBase = rows.reduce((a,t)=>a+(Number(t.km)||0),0);
+  }catch(e){}
+  actualizarPanelTramo();
 }
 async function abrirTramo(datos){
   if(tramoAbierto){ msg("Ya tienes un tramo abierto. Termínalo antes de abrir otro."); return null; }
   const rows = await sb("tramos", {method:"POST", body:{nomina:yo.nomina, ...datos}});
   tramoAbierto = rows[0]; ultimoPunto = null;
-  pintarTramo(); iniciarGPS();
+  if(datos.servicio_id && datos.tipo_tramo==="SERVICIO"){   // fase visual de la cadena
+    const f = faseTramos[datos.servicio_id] = faseTramos[datos.servicio_id] || {ida:"", regreso:""};
+    if(datos.es_regreso) f.regreso = "abierto"; else f.ida = "abierto";
+  }
+  velActual = null; kmTramoActual = 0; kmServicioBase = 0;
+  exceso = {activo:false, ultima:0, oculto:false}; ocultarBannerExceso();
+  pintarTramo(); iniciarGPS(); cargarKmServicio();
+  mostrarVel();   // la pantalla de velocidad se posiciona desde el primer inicio de recorrido
+  await refrescarTramos();
   try{ const p = await posicion(); await registrarPunto(p); }catch(e){}
   return tramoAbierto;
 }
 async function iniciarDesplazamiento(){
   const o = $("d-origen").value, d = $("d-destino").value, sid = $("d-servicio").value || null;
   if(o===d){ msg("El origen y el destino no pueden ser el mismo punto."); return; }
-  await abrirTramo({servicio_id:sid, tipo_tramo:"DESPLAZAMIENTO", es_regreso:false, origen_tipo:o, destino_tipo:d});
-  msg("Desplazamiento iniciado. Mantén la app abierta.");
+  const soltar = bloquearBoton($("btn-desp"), "⏳ Iniciando…");
+  if(!soltar) return;
+  try{
+    const t = await abrirTramo({servicio_id:sid, tipo_tramo:"DESPLAZAMIENTO", es_regreso:false, origen_tipo:o, destino_tipo:d});
+    if(!t){ soltar(); return; }
+    // Sin «¡Listo!» aquí: al abrir el tramo se sobrepone la pantalla de velocidad.
+  }catch(e){ soltar(); msg("No se pudo iniciar el desplazamiento. Revisa tu conexión e inténtalo de nuevo."); }
 }
-async function llegue(servicioId){
-  // Si venía en un desplazamiento hacia el especial, ese tramo se cierra aquí.
-  if(tramoAbierto && tramoAbierto.tipo_tramo==="DESPLAZAMIENTO" && tramoAbierto.destino_tipo==="ESPECIAL"){
-    await terminarTramo(true);
+/* ---------- acciones del FLUJO de botones (nombres exactos de Hector) ---------- */
+/* Paso 1 de la IDA: «Iniciar desplazamiento» desde su casa al punto del especial. */
+async function iniciarDespEspecial(servicioId, btn){
+  const soltar = bloquearBoton(btn, "⏳ Iniciando…");
+  if(!soltar) return;
+  try{
+    const t = await abrirTramo({servicio_id:servicioId, tipo_tramo:"DESPLAZAMIENTO", es_regreso:false, origen_tipo:"CASA", destino_tipo:"ESPECIAL"});
+    if(!t){ soltar(); return; }
+  }catch(e){ soltar(); msg("No se pudo iniciar el desplazamiento. Revisa tu conexión e inténtalo de nuevo."); }
+}
+/* Paso 3 de la IDA: «Iniciar servicio del especial». Si venía en el
+   desplazamiento hacia el especial, ese tramo se cierra aquí (su llegada
+   es este mismo toque). */
+async function iniciarServicio(servicioId, btn){
+  const soltar = bloquearBoton(btn, "⏳ Iniciando…");
+  if(!soltar) return;
+  try{
+    if(tramoAbierto && tramoAbierto.tipo_tramo==="DESPLAZAMIENTO" && tramoAbierto.destino_tipo==="ESPECIAL" && tramoAbierto.servicio_id===servicioId){
+      await terminarTramo(true);
+    }
+    if(tramoAbierto){ soltar(); msg("Termina el tramo actual antes de iniciar el servicio."); return; }
+    const t = await abrirTramo({servicio_id:servicioId, tipo_tramo:"SERVICIO", es_regreso:false, origen_tipo:"ESPECIAL", destino_tipo:"ESPECIAL"});
+    if(!t){ soltar(); return; }
+  }catch(e){ soltar(); msg("No se pudo iniciar el servicio. Revisa tu conexión e inténtalo de nuevo."); }
+}
+/* Desplazamientos sencillos del flujo: a CASA («Regreso a mi casa» /
+   «Desplazamiento a mi casa») o a TERMINO_RUTA («Regreso al punto» /
+   «Desplazamiento al punto»). */
+async function abrirDespSimple(servicioId, btn, destino){
+  const soltar = bloquearBoton(btn, "⏳ Iniciando…");
+  if(!soltar) return;
+  try{
+    const t = await abrirTramo({servicio_id:servicioId, tipo_tramo:"DESPLAZAMIENTO", es_regreso:false, origen_tipo:"ESPECIAL", destino_tipo:destino});
+    if(!t){ soltar(); return; }
+  }catch(e){ soltar(); msg("No se pudo iniciar el desplazamiento. Revisa tu conexión e inténtalo de nuevo."); }
+}
+async function regresoCasa(servicioId, btn){ return abrirDespSimple(servicioId, btn, "CASA"); }
+async function regresoPunto(servicioId, btn){ return abrirDespSimple(servicioId, btn, "TERMINO_RUTA"); }
+/* «Estancia»: se queda esperando en el destino. Sin tramo abierto: no se
+   registra GPS ni kilómetros mientras espera. Solo es un estado visual. */
+function entrarEstancia(servicioId){
+  estancia[servicioId] = true;
+  celebrar("¡Listo!", "Estancia en el destino ⏸️");
+  pintarServicios();
+}
+function salirEstancia(servicioId){
+  delete estancia[servicioId];
+  pintarServicios();
+  destacarSiguiente(true);
+}
+/* «Salida del especial»: ya está en el punto (p. ej. tras la estancia);
+   no abre tramo, solo presenta el paso «Inicio el regreso». */
+async function salidaEspecial(servicioId, btn){
+  const soltar = bloquearBoton(btn, "⏳ Registrando…");
+  if(!soltar) return;
+  delete estancia[servicioId];
+  listoRegreso[servicioId] = true;
+  celebrar("¡Listo!", "Salida del especial 🔙");
+  pintarServicios();
+}
+/* «Ir por el especial»: desplazamiento hasta el punto del especial para
+   recoger a los usuarios del regreso (desde su casa si se fue, o desde
+   donde esté). Su llegada es «Llegué al punto del especial», en la
+   pantalla de velocidad. */
+async function irPorEspecial(servicioId, btn){
+  const s = serviciosHoy.find(x=>x.id===servicioId);
+  const origen = (s && faseDe(s)==="fuera") ? "CASA" : "ESPECIAL";
+  const soltar = bloquearBoton(btn, "⏳ Iniciando…");
+  if(!soltar) return;
+  try{
+    const t = await abrirTramo({servicio_id:servicioId, tipo_tramo:"DESPLAZAMIENTO", es_regreso:false, origen_tipo:origen, destino_tipo:"ESPECIAL"});
+    if(!t){ soltar(); return; }
+  }catch(e){ soltar(); msg("No se pudo iniciar el desplazamiento. Revisa tu conexión e inténtalo de nuevo."); }
+}
+/* «Inicio el regreso»: abre el tramo SERVICIO con es_regreso=true. Su
+   término es «Termino el regreso», en la pantalla de velocidad. */
+async function inicioRegreso(servicioId, btn){
+  const soltar = bloquearBoton(btn, "⏳ Iniciando…");
+  if(!soltar) return;
+  if(tramoAbierto){ soltar(); msg("Ya tienes un tramo abierto. Termínalo primero."); return; }
+  try{
+    const t = await abrirTramo({servicio_id:servicioId, tipo_tramo:"SERVICIO", es_regreso:true, origen_tipo:"ESPECIAL", destino_tipo:"ESPECIAL"});
+    if(!t){ soltar(); return; }
+  }catch(e){ soltar(); msg("No se pudo iniciar el regreso. Revisa tu conexión e inténtalo de nuevo."); }
+}
+/* «Servicio especial terminado» (último paso del flujo): cierra el tramo
+   final si lo hay y registra la confirmación de SALIDA del folio. */
+async function servicioTerminado(servicioId, btn){
+  const soltar = btn ? bloquearBoton(btn, "⏳ Registrando…") : null;
+  if(btn && !soltar) return;
+  const s = serviciosHoy.find(x=>x.id===servicioId);
+  if(s && s.monitoreo_estatus==="CANCELADO"){ if(soltar) soltar(); msg("Este servicio fue cancelado por Monitoreo."); return; }
+  if(confirmaciones[servicioId] && confirmaciones[servicioId].SALIDA){ if(soltar) soltar(); return; }
+  try{
+    if(tramoAbierto && tramoAbierto.servicio_id===servicioId){
+      await terminarTramo(true);
+      if(tramoAbierto && tramoAbierto.servicio_id===servicioId){ if(soltar) soltar(); return; }   // no se cerró: no se marca terminado
+    }
+    let lat=null, lng=null;
+    try{ const p = await posicion(); lat=p.coords.latitude; lng=p.coords.longitude; }catch(e){}
+    await sb("confirmaciones", {method:"POST", body:{servicio_id:servicioId, nomina:yo.nomina, tipo:"SALIDA", lat, lng}});
+  }catch(e){
+    if(soltar) soltar();
+    msg("Sin conexión: no se pudo cerrar el servicio. Inténtalo de nuevo.");
+    return;
   }
-  if(tramoAbierto){ msg("Termina el tramo actual antes de iniciar el servicio."); return; }
-  await abrirTramo({servicio_id:servicioId, tipo_tramo:"SERVICIO", es_regreso:false, origen_tipo:"ESPECIAL", destino_tipo:"ESPECIAL"});
-  msg("Llegaste al servicio especial. Inició el conteo de kilómetros.");
-}
-async function inicioRegreso(servicioId){
-  if(tramoAbierto){ msg("Ya tienes un tramo abierto. Termínalo primero."); return; }
-  await abrirTramo({servicio_id:servicioId, tipo_tramo:"SERVICIO", es_regreso:true, origen_tipo:"ESPECIAL", destino_tipo:"ESPECIAL"});
-  msg("Inició el servicio especial de regreso.");
-}
-async function terminoRegreso(servicioId){
-  if(!tramoAbierto || !tramoAbierto.es_regreso){ msg("No hay un tramo de regreso abierto."); return; }
-  await terminarTramo();
-  msg("Regreso terminado. Servicio cerrado.");
+  celebrar("¡Listo!", "🎉 ¡Servicio especial terminado!");
+  await sumarPuntosConfirmacion(servicioId, "SALIDA");
+  await cargarHoy(); cargarCiclo(); cargarEstrellas();
 }
 function iniciarGPS(){
   detenerGPS();
@@ -341,6 +1108,7 @@ function detenerGPS(){ if(gpsTimer){ clearInterval(gpsTimer); gpsTimer=null; } i
 async function registrarPunto(p){
   if(!tramoAbierto) return;
   const pt = {lat:p.coords.latitude, lng:p.coords.longitude};
+  ultimoGPS = pt;
   let vel = (p.coords.speed!=null && p.coords.speed>=0) ? Math.round(p.coords.speed*3.6*10)/10 : null;
   let kmTramo = null;
   if(ultimoPunto){
@@ -368,9 +1136,16 @@ async function registrarPunto(p){
   }
   const d = $("tramo-datos");
   if(d) d.textContent = "Último punto: " + horaMX(Date.now()) + " h · GPS activo. No bloquees la pantalla.";
+  // Velocímetro y odómetro en vivo (solo existen con tramo abierto)
+  if(vel !== null && !isNaN(vel)) velActual = vel;
+  if(kmTramo) kmTramoActual += kmTramo;
+  actualizarPanelTramo();
+  evaluarExceso(vel);
 }
-async function terminarTramo(silencioso){
+async function terminarTramo(silencioso, btn){
   if(!tramoAbierto) return;
+  const soltar = btn ? bloquearBoton(btn, "⏳ Terminando…") : null;
+  if(btn && !soltar) return;   // segundo clic: se ignora
   const id = tramoAbierto.id;
   try{ const p = await posicion(); await registrarPunto(p); }catch(e){}
   detenerGPS();
@@ -381,15 +1156,43 @@ async function terminarTramo(silencioso){
     const vels = pts.map(x=>Number(x.velocidad)).filter(v=>!isNaN(v) && v>0);
     if(vels.length){ vmax = Math.max(...vels); vprom = Math.round((vels.reduce((a,b)=>a+b,0)/vels.length)*10)/10; }
   }catch(e){}
-  await sb(`tramos?id=eq.${id}`, {method:"PATCH", body:{fin_ts:new Date().toISOString(), km, vel_max:vmax, vel_prom:vprom, estado:"CERRADO"}, prefer:"return=minimal"});
-  tramoAbierto = null; pintarTramo();
-  if(!silencioso) msg(`Tramo terminado. Recorrido: ${km} km.`);
+  try{
+    await sb(`tramos?id=eq.${id}`, {method:"PATCH", body:{fin_ts:new Date().toISOString(), km, vel_max:vmax, vel_prom:vprom, estado:"CERRADO"}, prefer:"return=minimal"});
+  }catch(e){
+    // No se cerró en el servidor: se reactiva el botón y el GPS sigue
+    // registrando, para reintentar sin perder el tramo.
+    if(soltar) soltar();
+    iniciarGPS();
+    msg("Sin conexión: no se pudo terminar el tramo. Sigue registrado; inténtalo de nuevo.");
+    return;
+  }
+  if(tramoAbierto.servicio_id && tramoAbierto.tipo_tramo==="SERVICIO"){   // fase visual de la cadena
+    const f = faseTramos[tramoAbierto.servicio_id] = faseTramos[tramoAbierto.servicio_id] || {ida:"", regreso:""};
+    if(tramoAbierto.es_regreso) f.regreso = "hecho"; else f.ida = "hecho";
+  }
+  tramoAbierto = null; velActual = null; kmTramoActual = 0; kmServicioBase = 0;
+  exceso = {activo:false, ultima:0, oculto:false}; ocultarBannerExceso();
+  ocultarVel();   // al cerrar el tramo se cierra la pantalla de velocidad
+  await refrescarTramos();
+  pintarTramo();
+  if(!silencioso) celebrar("¡Listo!", `Recorrido terminado · ${km} km 🏁`);
 }
 async function recuperarTramo(){
   try{
     const rows = await sb(`tramos?nomina=eq.${yo.nomina}&estado=eq.ABIERTO&order=created_at.desc&limit=1&select=*`) || [];
     if(rows.length){
-      tramoAbierto = rows[0]; pintarTramo(); iniciarGPS();
+      tramoAbierto = rows[0];
+      if(tramoAbierto.servicio_id && tramoAbierto.tipo_tramo==="SERVICIO"){   // fase visual de la cadena
+        const f = faseTramos[tramoAbierto.servicio_id] = faseTramos[tramoAbierto.servicio_id] || {ida:"", regreso:""};
+        if(tramoAbierto.es_regreso) f.regreso = "abierto"; else f.ida = "abierto";
+      }
+      // Odómetro: se siembra con los km que el tramo ya traía registrados
+      try{
+        const prev = await sb(`puntos_gps?tramo_id=eq.${tramoAbierto.id}&select=km_tramo`) || [];
+        kmTramoActual = prev.reduce((a,x)=>a+(Number(x.km_tramo)||0),0);
+      }catch(e){ kmTramoActual = 0; }
+      pintarTramo(); iniciarGPS(); cargarKmServicio();
+      mostrarVel();   // el tramo sigue abierto: la pantalla de velocidad vuelve a posicionarse
       const pts = await sb(`puntos_gps?tramo_id=eq.${tramoAbierto.id}&order=fecha_hora.desc&limit=1&select=lat,lng`) || [];
       if(pts.length) ultimoPunto = {lat:pts[0].lat, lng:pts[0].lng, ts:Date.now()};
       msg("Tienes un tramo abierto. Se reanudó el registro; termínalo al llegar.");
@@ -397,18 +1200,542 @@ async function recuperarTramo(){
   }catch(e){}
 }
 
+/* ---------- alerta de exceso de velocidad ----------
+   El exceso ya queda registrado en puntos_gps (velocidad por punto); esta
+   alerta NO duplica registro: solo avisa en el momento. Anti-spam: suena
+   al cruzar el límite y se repite solo si pasaron ~30 s y sigue excediendo
+   (los puntos GPS llegan cada minuto), o si bajó y volvió a exceder. El
+   banner se quita solo al bajar del límite, o con un toque (vuelve en la
+   siguiente re-alerta si sigue excediendo). Nunca bloquea la app ni el GPS. */
+function evaluarExceso(vel){
+  if(!tramoAbierto || vel === null || vel === undefined || isNaN(vel)) return;
+  const lim = limiteActual(); if(!lim) return;
+  if(vel > lim){
+    const ahora = Date.now();
+    if(!exceso.activo || ahora - exceso.ultima >= 30000){
+      exceso.activo = true; exceso.ultima = ahora; exceso.oculto = false;
+      dispararAlertaExceso(vel, lim);
+    } else if(!exceso.oculto){
+      mostrarBannerExceso(vel, lim);   // solo actualiza el dato en pantalla
+    }
+  } else if(exceso.activo){
+    exceso.activo = false; exceso.oculto = false;
+    ocultarBannerExceso();
+  }
+}
+function mostrarBannerExceso(vel, lim){
+  const b = $("exceso-banner"); if(!b) return;
+  $("exceso-dato").textContent = `Vas a ${Math.round(vel)} km/h · el límite es ${lim} km/h · BAJA LA VELOCIDAD`;
+  b.classList.remove("oculto");
+}
+function ocultarBannerExceso(){
+  const b = $("exceso-banner"); if(b) b.classList.add("oculto");
+}
+function dispararAlertaExceso(vel, lim){
+  mostrarBannerExceso(vel, lim);
+  chillidoExceso();
+  if(navigator.vibrate) navigator.vibrate([220,80,220,80,220]);
+  // Frase exacta de Hector primero; luego el dato (reusa la voz de las alertas)
+  hablarAlerta(`Rebasaste el límite de velocidad. Vas a ${Math.round(vel)} kilómetros por hora y el límite es ${lim}. Baja la velocidad.`);
+}
+function toqueBannerExceso(){
+  exceso.oculto = true;
+  ocultarBannerExceso();
+}
+/* Chillido de advertencia con WebAudio (sin archivos): 3 pitidos dobles. */
+function chillidoExceso(){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    const t0 = audioCtx.currentTime;
+    for(let i=0;i<3;i++){
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "square";
+      o.frequency.setValueAtTime(880, t0 + i*0.3);
+      o.frequency.setValueAtTime(620, t0 + i*0.3 + 0.15);
+      g.gain.setValueAtTime(0.0001, t0 + i*0.3);
+      g.gain.exponentialRampToValueAtTime(0.16, t0 + i*0.3 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + i*0.3 + 0.28);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0 + i*0.3); o.stop(t0 + i*0.3 + 0.29);
+    }
+  }catch(e){ /* sin audio no pasa nada: el banner y la vibración siguen */ }
+}
+
+/* ---------- reconocimiento: Operador del Mes y Top 3 ----------
+   Disparo: las calificaciones del CICLO CERRADO más reciente en
+   `calificaciones` (las genera la sync con --calificaciones). El lugar se
+   deriva del orden por calificación desc. La foto del #1 se guarda en
+   `reconocimientos` (base64 reducido) y el banner del mes la muestra a
+   TODOS los operadores; se actualiza solo al aparecer un ciclo cerrado
+   nuevo («a mes caído»). */
+const NUM_TXT = {1:"uno", 2:"dos", 3:"tres"};
+let recoMio = null;   // {ciclo, lugar, calificacion, foto} si yo estoy en el Top 3
+async function cargarReconocimiento(){
+  try{
+    const cicloAct = cicloActual();
+    const filas = await sb(`calificaciones?select=ciclo&order=ciclo.desc&limit=300`) || [];
+    const ciclos = [...new Set(filas.map(f=>f.ciclo))].filter(c=>c < cicloAct).sort().reverse();
+    if(!ciclos.length) return;                    // aún no hay ciclo cerrado calificado
+    const ciclo = ciclos[0];
+    const top = await sb(`calificaciones?ciclo=eq.${ciclo}&order=calificacion.desc&limit=3&select=operador_nomina,calificacion,nivel`) || [];
+    if(!top.length) return;
+    const noms = top.map(t=>t.operador_nomina).join(",");
+    const ops = await sb(`operadores?nomina=in.(${noms})&select=nomina,nombre`) || [];
+    const nombres = {}; for(const o of ops) nombres[o.nomina] = o.nombre;
+    let recos = [];
+    try{ recos = await sb(`reconocimientos?ciclo=eq.${ciclo}&select=nomina,lugar,foto,economico,tipo_unidad,plantilla`) || []; }
+    catch(e){ try{ recos = await sb(`reconocimientos?ciclo=eq.${ciclo}&select=nomina,lugar,foto`) || []; }catch(e2){} }
+    const recoPor = {}; for(const r of recos) recoPor[r.nomina] = r;
+    // Banner para TODOS: el #1 del ciclo cerrado; si ya generó su PLANTILLA
+    // se postea la plantilla, si no su foto, y si no, «foto en camino»
+    const ganador = top[0], recoG = recoPor[ganador.operador_nomina] || {};
+    const fotoG = recoG.foto || null, plantillaG = recoG.plantilla || null;
+    $("panel-mes").innerHTML = `<div class="card mes-banner">
+      <p class="mes-tit">🏆 OPERADOR DEL MES</p>
+      ${plantillaG ? `<img class="plantilla" src="${plantillaG}" alt="Plantilla del Operador del Mes">`
+        : (fotoG ? `<img src="${fotoG}" alt="Foto del Operador del Mes">` : "")}
+      <p class="mes-nombre">${esc(nombres[ganador.operador_nomina] || ganador.operador_nomina)}</p>
+      <p class="mes-ciclo">${(plantillaG || fotoG) ? "" : "📸 Foto en camino · "}Calificación ${Number(ganador.calificacion).toFixed(1)} · ${esc(ciclo)}</p>
+    </div>`;
+    // Mi felicitación, si quedé en el Top 3 de ese ciclo
+    const miIdx = top.findIndex(t=>t.operador_nomina === yo.nomina);
+    if(miIdx >= 0){
+      const lugar = miIdx + 1, mio = recoPor[yo.nomina] || {};
+      recoMio = {ciclo, lugar, calificacion: top[miIdx].calificacion,
+                 foto: mio.foto || null, economico: mio.economico || "",
+                 tipoUnidad: mio.tipo_unidad || "CAMION", plantilla: mio.plantilla || null};
+      pintarReconocimiento();
+    }
+  }catch(e){ /* calificaciones/reconocimientos llegan con gamificacion.sql */ }
+}
+function pintarReconocimiento(){
+  const panel = $("panel-reconocimiento");
+  if(!recoMio){ panel.innerHTML = ""; return; }
+  const {ciclo, lugar, calificacion, foto, plantilla} = recoMio;
+  const texto = lugar === 1
+    ? "¡Felicidades! Fuiste el Operador del Mes, Top número uno 🏆"
+    : `¡Felicidades! Fuiste Top número ${NUM_TXT[lugar]} 🏆`;
+  panel.innerHTML = `<div class="card reco-card">
+    <p class="reco-txt">${texto}</p>
+    <p class="mini" style="margin:0">Ciclo ${esc(ciclo)} · tu calificación: <strong>${Number(calificacion).toFixed(1)}</strong> · Nivel ${esc(nivelDe(Number(calificacion)))}</p>
+    <label>¿Cuál es tu económico?
+      <input id="reco-economico" type="text" inputmode="numeric" placeholder="Ej. 13245" value="${esc(recoMio.economico || "")}">
+    </label>
+    <label>Tu unidad es:
+      <select id="reco-tipo">
+        <option value="CAMION" ${recoMio.tipoUnidad !== "CAMIONETA" ? "selected" : ""}>🚚 Camión</option>
+        <option value="CAMIONETA" ${recoMio.tipoUnidad === "CAMIONETA" ? "selected" : ""}>🚐 Camioneta</option>
+      </select>
+    </label>
+    ${plantilla ? `<img class="reco-plantilla" src="${plantilla}" alt="Tu plantilla de reconocimiento">
+      <a class="btn-desc" href="${plantilla}" download="operador-del-mes-${esc(ciclo)}.jpg">⬇️ Descargar mi plantilla</a>
+      <button onclick="regenerarPlantilla()">🎨 Actualizar la plantilla con estos datos</button>`
+    : (foto ? `<img src="${foto}" alt="Tu foto de reconocimiento">
+      <p class="mini" style="margin:0">Ya tienes tu foto. Genera tu plantilla con tu económico y tu unidad:</p>
+      <button class="b-amarillo" onclick="regenerarPlantilla()">🎨 Generar mi plantilla</button>`
+    : `<p style="margin:8px 0 0">Sube una foto tuya: con tu económico y tu unidad se genera tu plantilla de reconocimiento${lugar === 1 ? ", la que verán todos los operadores en la app" : ""}. 📸</p>`)}
+    <input type="file" id="reco-foto" accept="image/*" class="oculto">
+    <button class="b-amarillo" onclick="document.getElementById('reco-foto').click()">${foto ? "Cambiar mi foto" : "📸 Subir mi foto"}</button>
+    <p class="mini" id="reco-msg"></p>
+  </div>`;
+  $("reco-foto").onchange = subirFotoReco;
+}
+/* La foto se reduce en el teléfono (máx. 480 px, JPEG) y se guarda como
+   data URL en reconocimientos.foto: sin Storage, todo por REST. */
+function subirFotoReco(ev){
+  const file = ev.target.files && ev.target.files[0];
+  if(!file || !recoMio) return;
+  $("reco-msg").textContent = "Procesando tu foto…";
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = async ()=>{
+    try{
+      const esc1 = Math.min(1, 480 / Math.max(img.width, img.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(img.width * esc1); cv.height = Math.round(img.height * esc1);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      const dataUrl = cv.toDataURL("image/jpeg", 0.75);
+      // Económico y tipo de unidad capturados en el mismo flujo
+      recoMio.foto = dataUrl;
+      recoMio.economico = ($("reco-economico") ? $("reco-economico").value : "").trim();
+      recoMio.tipoUnidad = $("reco-tipo") ? $("reco-tipo").value : "CAMION";
+      // La plantilla se genera al momento; si el canvas falla, queda la foto
+      try{ recoMio.plantilla = await generarPlantillaReco(dataUrl); }catch(e){}
+      await sb(`reconocimientos?on_conflict=ciclo,nomina`, {method:"POST",
+        prefer:"resolution=merge-duplicates,return=minimal",
+        body:{ciclo:recoMio.ciclo, nomina:yo.nomina, lugar:recoMio.lugar, foto:dataUrl,
+              foto_at:new Date().toISOString(), economico:recoMio.economico || null,
+              tipo_unidad:recoMio.tipoUnidad, plantilla:recoMio.plantilla || null}});
+      pintarReconocimiento();
+      cargarReconocimiento();   // si soy el #1, el banner de todos ya trae mi plantilla
+      msg("📸 Foto guardada. ¡Felicidades!");
+    }catch(e){ $("reco-msg").textContent = "No se pudo subir la foto. Inténtalo de nuevo."; }
+  };
+  img.onerror = ()=>{ URL.revokeObjectURL(url); $("reco-msg").textContent = "Esa imagen no se pudo leer."; };
+  img.src = url;
+}
+/* Regenera la plantilla desde la foto ya guardada (p. ej. corrigió su
+   económico o cambió camión/camioneta) y la guarda. */
+async function regenerarPlantilla(){
+  if(!recoMio || !recoMio.foto){ msg("Primero sube tu foto."); return; }
+  recoMio.economico = ($("reco-economico").value || "").trim();
+  recoMio.tipoUnidad = $("reco-tipo").value;
+  $("reco-msg").textContent = "Generando tu plantilla…";
+  try{
+    recoMio.plantilla = await generarPlantillaReco(recoMio.foto);
+    await sb(`reconocimientos?on_conflict=ciclo,nomina`, {method:"POST",
+      prefer:"resolution=merge-duplicates,return=minimal",
+      body:{ciclo:recoMio.ciclo, nomina:yo.nomina, lugar:recoMio.lugar,
+            economico:recoMio.economico || null, tipo_unidad:recoMio.tipoUnidad,
+            plantilla:recoMio.plantilla}});
+    pintarReconocimiento();
+    cargarReconocimiento();
+    msg("🎨 Plantilla actualizada.");
+  }catch(e){ $("reco-msg").textContent = "No se pudo generar la plantilla. Inténtalo de nuevo."; }
+}
+/* ---------- plantilla automática del reconocimiento (canvas) ----------
+   1080×1080: logo SETTEPI (asset settepi-logo.png, el que pasó Hector),
+   «OPERADOR DEL MES», el ciclo en letras, la foto en círculo, nombre,
+   puntaje y el vehículo blanco (camión o camioneta según su elección)
+   con el logo en el costado y su económico. La imagen resultante se
+   guarda en reconocimientos.plantilla: es la del banner de todos y la
+   que se envía a Judith y Guadalupe al cierre del mes. */
+function cargarImg(src){
+  return new Promise((res, rej)=>{ const i = new Image(); i.onload = ()=>res(i); i.onerror = rej; i.src = src; });
+}
+function mesLargo(ciclo){
+  const p = String(ciclo).split("-").map(Number);
+  const n = new Intl.DateTimeFormat("es-MX",{month:"long"}).format(new Date(p[0], (p[1] || 1) - 1, 1));
+  return n.charAt(0).toUpperCase() + n.slice(1) + " " + p[0];
+}
+function rr(x, a, b, w, h, r){
+  x.beginPath();
+  if(x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h);
+}
+function rueda(x, cx, cy){
+  x.fillStyle = "#22303c"; x.beginPath(); x.arc(cx, cy, 27, 0, Math.PI*2); x.fill();
+  x.fillStyle = "#9fb2c1"; x.beginPath(); x.arc(cx, cy, 11, 0, Math.PI*2); x.fill();
+}
+function dibujarVehiculo(x, tipo, vx, vy, logo, eco){
+  // Sombra en el piso
+  x.fillStyle = "rgba(0,0,0,.25)";
+  x.beginPath(); x.ellipse(vx + 390, vy + 168, 380, 16, 0, 0, Math.PI*2); x.fill();
+  x.lineWidth = 3; x.strokeStyle = "#b9c9d6";
+  if(tipo === "CAMIONETA"){
+    // Camioneta (van) blanca: cuerpo, frente inclinado, banda de ventanas
+    x.fillStyle = "#f7f9fb"; rr(x, vx + 30, vy + 35, 570, 115, 14); x.fill(); x.stroke();
+    x.beginPath();  // frente/cabina
+    x.moveTo(vx + 600, vy + 72); x.lineTo(vx + 692, vy + 88); x.lineTo(vx + 738, vy + 112);
+    x.lineTo(vx + 738, vy + 150); x.lineTo(vx + 600, vy + 150); x.closePath();
+    x.fillStyle = "#f7f9fb"; x.fill(); x.stroke();
+    x.fillStyle = "#bfe0f5";  // parabrisas
+    x.beginPath();
+    x.moveTo(vx + 612, vy + 80); x.lineTo(vx + 686, vy + 93); x.lineTo(vx + 716, vy + 110);
+    x.lineTo(vx + 612, vy + 110); x.closePath(); x.fill();
+    rr(x, vx + 62, vy + 50, 260, 34, 8); x.fill();  // ventanas laterales
+    if(logo) x.drawImage(logo, vx + 370, vy + 52, 190, 190 * logo.height / logo.width);
+    if(eco){  // el económico va EN el vehículo, bajo las ventanas
+      x.fillStyle = "#0B3D91"; x.font = "900 36px system-ui, sans-serif"; x.textAlign = "center";
+      x.fillText("ECO " + eco, vx + 192, vy + 128);
+    }
+    rueda(x, vx + 130, vy + 152); rueda(x, vx + 640, vy + 152);
+  } else {
+    // Camión blanco: caja + cabina
+    x.fillStyle = "#f7f9fb"; rr(x, vx, vy + 8, 545, 142, 8); x.fill(); x.stroke();
+    if(logo) x.drawImage(logo, vx + 162, vy + 14, 220, 220 * logo.height / logo.width);
+    if(eco){  // el económico va EN la caja del camión, bajo el logo
+      x.fillStyle = "#0B3D91"; x.font = "900 38px system-ui, sans-serif"; x.textAlign = "center";
+      x.fillText("ECO " + eco, vx + 272, vy + 140);
+    }
+    x.fillStyle = "#f7f9fb"; rr(x, vx + 552, vy + 55, 190, 95, 10); x.fill(); x.stroke();
+    x.fillStyle = "#bfe0f5";  // parabrisas de la cabina
+    x.beginPath();
+    x.moveTo(vx + 690, vy + 63); x.lineTo(vx + 734, vy + 82); x.lineTo(vx + 734, vy + 108);
+    x.lineTo(vx + 690, vy + 108); x.closePath(); x.fill();
+    rueda(x, vx + 95, vy + 152); rueda(x, vx + 445, vy + 152); rueda(x, vx + 655, vy + 152);
+  }
+}
+async function generarPlantillaReco(fotoDataUrl){
+  const W = 1080, H = 1080;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d");
+  const g = x.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#0B3D91"); g.addColorStop(.65, "#1565c0"); g.addColorStop(1, "#0B3D91");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // Logo SETTEPI bien presente, en banda blanca
+  let logo = null;
+  try{ logo = await cargarImg("settepi-logo.png"); }catch(e){}
+  if(logo){
+    const lw = 560, lh = lw * logo.height / logo.width;
+    x.fillStyle = "#ffffff"; rr(x, (W - lw)/2 - 26, 30, lw + 52, lh + 34, 18); x.fill();
+    x.drawImage(logo, (W - lw)/2, 47, lw, lh);
+  } else {
+    x.fillStyle = "#ffffff"; x.font = "900 84px system-ui, sans-serif"; x.textAlign = "center";
+    x.fillText("SETTEPI", W/2, 140);
+  }
+  x.fillStyle = "#ffc400"; x.fillRect(0, 292, W, 10);
+  x.textAlign = "center";
+  x.fillStyle = "#ffd23f"; x.font = "900 88px system-ui, sans-serif";
+  x.fillText("🏆 OPERADOR DEL MES", W/2, 402);
+  x.fillStyle = "#ffffff"; x.font = "700 44px system-ui, sans-serif";
+  x.fillText(mesLargo(recoMio.ciclo), W/2, 460);
+  // Foto del operador en círculo dorado
+  const foto = await cargarImg(fotoDataUrl);
+  const cx = W/2, cy = 618, r = 122;
+  x.save();
+  x.beginPath(); x.arc(cx, cy, r, 0, Math.PI*2); x.clip();
+  const ef = Math.max((2*r)/foto.width, (2*r)/foto.height);
+  x.drawImage(foto, cx - foto.width*ef/2, cy - foto.height*ef/2, foto.width*ef, foto.height*ef);
+  x.restore();
+  x.lineWidth = 8; x.strokeStyle = "#ffd23f";
+  x.beginPath(); x.arc(cx, cy, r, 0, Math.PI*2); x.stroke();
+  // Nombre y puntaje
+  x.fillStyle = "#ffffff"; x.font = "900 54px system-ui, sans-serif";
+  x.fillText(yo.nombre || "", W/2, 806);
+  x.fillStyle = "#ffd23f"; x.font = "700 40px system-ui, sans-serif";
+  x.fillText(`Calificación: ${Number(recoMio.calificacion).toFixed(1)} · Nivel ${nivelDe(Number(recoMio.calificacion))}`, W/2, 858);
+  // Vehículo blanco con logo y su económico
+  dibujarVehiculo(x, recoMio.tipoUnidad === "CAMIONETA" ? "CAMIONETA" : "CAMION", 150, 872, logo, (recoMio.economico || "").trim());
+  return cv.toDataURL("image/jpeg", 0.85);
+}
+
 /* ---------- históricos ---------- */
 async function cargarHist(){
   const hoy = hoyMX();
-  const servs = await sb(`servicios?nomina=eq.${yo.nomina}&fecha=lt.${hoy}&order=fecha.desc,folio.desc&limit=60&select=folio,fecha,cliente,origen,destino,hora_inicio_prog,hora_regreso_prog`) || [];
+  const servs = await sb(`servicios?nomina=eq.${yo.nomina}&fecha=lt.${hoy}&order=fecha.desc,folio.desc&limit=60&select=folio,fecha,cliente,origen,destino,hora_inicio_prog,hora_regreso_prog,comentario_cliente,incidencia`) || [];
   const tramos = await sb(`tramos?nomina=eq.${yo.nomina}&estado=eq.CERRADO&order=created_at.desc&limit=60&select=tipo_tramo,es_regreso,origen_tipo,destino_tipo,km,vel_max,vel_prom,created_at`) || [];
   $("lista-hist").innerHTML =
-    (servs.length ? servs.map(s=>`<div class="card"><span class="folio">Folio ${s.folio} · ${s.fecha}</span>
+    (servs.length ? servs.map(s=>{ const com = comentarioDe(s); return `<div class="card"><span class="folio">Folio ${s.folio} · ${s.fecha}</span>
       <p style="margin:6px 0 2px"><strong>${s.cliente||""}</strong> — ${s.origen||""} → ${s.destino||""}</p>
-      <p class="mini" style="margin:0">${s.hora_inicio_prog||""} a ${s.hora_regreso_prog||""}</p></div>`).join("") : '<p class="mini">Sin servicios anteriores.</p>') +
+      <p class="mini" style="margin:0">${s.hora_inicio_prog||""} a ${s.hora_regreso_prog||""}</p>
+      ${com ? `<div class="comentario">💬 <strong>Comentario del cliente:</strong> ${esc(com)}</div>` : ""}</div>`; }).join("") : '<p class="mini">Sin servicios anteriores.</p>') +
     "<h4>Tramos registrados</h4>" +
     (tramos.length ? tramos.map(t=>`<div class="card"><strong>${t.tipo_tramo==="SERVICIO" ? (t.es_regreso?"Servicio de regreso":"Servicio de ida") : ("Desplazamiento "+PUNTO_TXT[t.origen_tipo]+" → "+PUNTO_TXT[t.destino_tipo])}</strong>
       <p class="mini" style="margin:4px 0 0">${t.created_at.slice(0,10)} · ${t.km??"—"} km · Vel. máx ${t.vel_max??"—"} km/h · prom ${t.vel_prom??"—"} km/h</p></div>`).join("") : '<p class="mini">Sin tramos registrados.</p>');
+}
+
+/* ---------- trivia de seguridad vial (una vez al día, al entrar) ---------- */
+async function cargarTrivia(){
+  const panel = $("panel-trivia");
+  try{
+    const hoy = hoyMX();
+    const ya = await sb(`trivia_respuestas?operador_nomina=eq.${yo.nomina}&fecha=eq.${hoy}&select=id`);
+    if(ya && ya.length){ panel.innerHTML = ""; return; }   // hoy ya jugó
+    const banco = await sb(`trivia_preguntas?select=id,pregunta,opciones,correcta,tema,explicacion`) || [];
+    if(banco.length < 3){ panel.innerHTML = ""; return; }
+    const mezcla = banco.slice();
+    for(let i=mezcla.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [mezcla[i],mezcla[j]] = [mezcla[j],mezcla[i]]; }
+    trivia = {preguntas: mezcla.slice(0,3), idx:0, aciertos:0, respondida:false};
+    pintarTrivia();
+  }catch(e){ panel.innerHTML = ""; }   // sin banco (falta gamificacion.sql): no estorba
+}
+function pintarTrivia(){
+  const panel = $("panel-trivia");
+  if(!trivia){ panel.innerHTML = ""; return; }
+  const q = trivia.preguntas[trivia.idx];
+  panel.innerHTML = `<div class="card trivia-card">
+    <p class="trivia-prog">🧠 RETO DE SEGURIDAD VIAL · PREGUNTA ${trivia.idx+1} DE 3 · +10 PTS POR ACIERTO</p>
+    <p class="trivia-preg">${esc(q.pregunta)}</p>
+    <div>${q.opciones.map((op,i)=>`<button class="trivia-opcion" id="trivia-op-${i}" onclick="responderTrivia(${i})">${esc(op)}</button>`).join("")}</div>
+    <div id="trivia-retro"></div>
+    ${trivia.idx===0 && !trivia.respondida ? '<button class="b-gris" onclick="saltarTrivia()">Ahora no</button>' : ""}
+  </div>`;
+}
+function saltarTrivia(){ trivia = null; $("panel-trivia").innerHTML = ""; }
+async function responderTrivia(i){
+  if(!trivia || trivia.respondida) return;
+  trivia.respondida = true;
+  const q = trivia.preguntas[trivia.idx];
+  const bien = i === Number(q.correcta);
+  if(bien) trivia.aciertos++;
+  for(let k=0;k<q.opciones.length;k++){
+    const b = $("trivia-op-"+k);
+    if(b){ b.disabled = true; if(k===Number(q.correcta)) b.classList.add("acierto"); else if(k===i) b.classList.add("fallo"); }
+  }
+  const esUltima = trivia.idx >= trivia.preguntas.length - 1;
+  $("trivia-retro").innerHTML = `<p class="trivia-explica">${bien ? "✅ ¡Correcto! +10 pts." : "❌ No es esa."} ${esc(q.explicacion||"")}</p>
+    <button class="b-azul" onclick="siguienteTrivia()">${esUltima ? "Ver mi resultado" : "Siguiente ▶"}</button>`;
+}
+async function siguienteTrivia(){
+  if(!trivia) return;
+  if(trivia.idx < trivia.preguntas.length - 1){ trivia.idx++; trivia.respondida = false; pintarTrivia(); return; }
+  const aciertos = trivia.aciertos, puntos = aciertos * 10, hoy = hoyMX();
+  const estrellasGanadas = aciertos + (aciertos === 3 ? 1 : 0);   // 1 por acierto + 1 extra si es perfecta
+  trivia = null;
+  let insignia = "";
+  try{
+    await sb("trivia_respuestas", {method:"POST", prefer:"return=minimal",
+      body:{operador_nomina:yo.nomina, fecha:hoy, aciertos, puntos}});
+    if(puntos > 0) await sb("puntos", {method:"POST", prefer:"return=minimal",
+      body:{operador_nomina:yo.nomina, fecha:hoy, concepto:"TRIVIA", puntos, referencia:"trivia:"+hoy}});
+    if(estrellasGanadas > 0) await sumarEstrella("estrella:trivia:" + hoy, estrellasGanadas);
+    if(aciertos === 3) insignia = '<p style="margin:8px 0 0"><span class="insignia">🏅 Trivia perfecta</span></p>';
+  }catch(e){}
+  $("panel-trivia").innerHTML = `<div class="card trivia-card">
+    <h3>🧠 Reto terminado</h3>
+    <p style="margin:4px 0;font-size:17px">Acertaste <strong>${aciertos} de 3</strong> · ganaste <strong>${puntos} puntos</strong>${estrellasGanadas ? ` y <strong>${estrellasGanadas} ⭐</strong>` : ""}. 🎉</p>
+    ${insignia}
+    <p class="mini">Mañana hay un reto nuevo. Maneja seguro.</p></div>`;
+  cargarCiclo(); cargarEstrellas();
+}
+
+/* ---------- Mi ciclo: puntaje único, nivel, progreso e insignias ---------- */
+async function cargarCiclo(){
+  const panel = $("panel-ciclo");
+  try{
+    const ciclo = cicloActual();
+    const ini = ciclo + "-01";
+    const [y, m] = ciclo.split("-").map(Number);
+    const fin = (m === 12 ? (y+1)+"-01-01" : y + "-" + String(m+1).padStart(2,"0") + "-01");
+    const enRango = `fecha=gte.${ini}&fecha=lt.${fin}`;
+    const ptsRows = await sb(`puntos?operador_nomina=eq.${yo.nomina}&${enRango}&select=puntos,concepto`) || [];
+    const puntosCiclo = ptsRows.reduce((a,p)=>a+(Number(p.puntos)||0),0);
+    const bonos = ptsRows.filter(p=>p.concepto==="CONFIRMACION" && Number(p.puntos) >= 20).length;
+    const trivRows = await sb(`trivia_respuestas?operador_nomina=eq.${yo.nomina}&${enRango}&select=aciertos`) || [];
+    const servs = await sb(`servicios?nomina=eq.${yo.nomina}&${enRango}&select=id,fecha,hora_inicio_prog,hora_regreso_prog,manejo_suave`) || [];
+    const suav = servs.map(s=>s.manejo_suave).filter(v=>v !== null && v !== undefined).map(Number);
+    const suavProm = suav.length ? suav.reduce((a,b)=>a+b,0)/suav.length : null;
+    // Estimación EN CURSO de la calificación (la oficial la calcula la sync al cierre)
+    let pctConf = null;
+    if(servs.length){
+      const ids = servs.map(s=>s.id).join(",");
+      const confs = await sb(`confirmaciones?servicio_id=in.(${ids})&select=servicio_id,tipo,fecha_hora`) || [];
+      const porId = {};
+      for(const s of servs) porId[s.id] = s;
+      let esp = 0, okc = 0;
+      for(const cf of confs){
+        const s = porId[cf.servicio_id]; if(!s) continue;
+        const progTxt = cf.tipo === "ENTRADA" ? s.hora_inicio_prog : s.hora_regreso_prog;
+        const prog = minutosHoraProg(progTxt); if(prog === null) continue;
+        esp++;
+        const fh = new Date(cf.fecha_hora);
+        const fmx = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City",year:"numeric",month:"2-digit",day:"2-digit"}).format(fh);
+        const mins = (()=>{ const p = new Intl.DateTimeFormat("en-GB",{timeZone:"America/Mexico_City",hour:"2-digit",minute:"2-digit",hour12:false}).format(fh).split(":"); return Number(p[0])*60+Number(p[1]); })();
+        if(fmx < s.fecha || (fmx === s.fecha && mins <= prog)) okc++;
+      }
+      if(esp) pctConf = okc/esp;
+    }
+    const promTrivia = trivRows.length ? (trivRows.reduce((a,t)=>a+Number(t.aciertos),0)/trivRows.length/3) : null;
+    const partes = [];
+    if(pctConf !== null) partes.push([0.40, pctConf*10]);
+    if(suavProm !== null) partes.push([0.40, suavProm/10]);
+    if(promTrivia !== null) partes.push([0.20, promTrivia*10]);
+    const est = partes.length ? partes.reduce((a,[w,v])=>a+w*v,0)/partes.reduce((a,[w])=>a+w,0) : null;
+    const califRows = await sb(`calificaciones?operador_nomina=eq.${yo.nomina}&order=ciclo.desc&limit=1&select=ciclo,calificacion,nivel`) || [];
+    const oficial = califRows.length ? califRows[0] : null;
+    const nivelTxt = est !== null ? nivelDe(est) : (oficial ? oficial.nivel : "Bronce");
+    let barraPct = 0, metaTxt = "Tu primer ciclo cierra a fin de mes.";
+    if(est !== null){
+      if(est >= 9){ barraPct = 100; metaTxt = "¡Nivel Oro! Mantén el ritmo. 🏆"; }
+      else if(est >= 7.5){ barraPct = 75 + (est-7.5)/1.5*25; metaTxt = `Vas en ${est.toFixed(1)} · te falta ${(9-est).toFixed(1)} para Oro`; }
+      else { barraPct = est/7.5*75; metaTxt = `Vas en ${est.toFixed(1)} · te falta ${(7.5-est).toFixed(1)} para Plata`; }
+    }
+    const insignias = [];
+    if(trivRows.some(t=>Number(t.aciertos) === 3)) insignias.push("🏅 Trivia perfecta");
+    if(bonos >= 5) insignias.push("🔥 Racha de confirmaciones");
+    if(suavProm !== null && suavProm >= 90) insignias.push("🛣️ Manejo suave");
+    panel.innerHTML = `<div class="card ciclo-card">
+      <h3>🏆 Mi ciclo · ${ciclo}</h3>
+      <p style="margin:2px 0"><span class="nivel ${nivelTxt.toLowerCase()}">${nivelTxt === "Oro" ? "🥇" : (nivelTxt === "Plata" ? "🥈" : "🥉")} Nivel ${nivelTxt}</span>
+      · <strong>${puntosCiclo} puntos</strong> este ciclo</p>
+      <div class="barra"><div style="width:${Math.round(barraPct)}%"></div></div>
+      <p class="mini" style="margin:0">${metaTxt}</p>
+      ${oficial ? `<p class="mini" style="margin:6px 0 0">Calificación oficial del ciclo ${oficial.ciclo}: <strong>${Number(oficial.calificacion).toFixed(1)}</strong> · Nivel ${oficial.nivel}</p>` : ""}
+      <p class="mini" id="ciclo-estrellas" style="margin:6px 0 0"></p>
+      <p class="mini" style="margin:6px 0 0">Manejo suave del ciclo: <strong>${suavProm !== null ? suavProm.toFixed(0) + " / 100" : "aún sin recorridos medidos"}</strong> · Límites: 80 km/h en foráneo, 60 km/h en local.</p>
+      ${insignias.length ? `<p class="insignias" style="margin:6px 0 0">${insignias.map(t=>`<span class="insignia">${t}</span>`).join("")}</p>` : ""}
+    </div>`;
+    pintarEstrellas();   // rellena la fila de estrellas si ya se cargaron
+  }catch(e){ panel.innerHTML = ""; }   // gamificación aún no activa: no estorba
+}
+
+/* ---------- alertas de Monitoreo (pantalla azul SETTEPI + voz) ---------- */
+function iniciarAlertas(){
+  revisarAlertas();
+  if(alertTimer) clearInterval(alertTimer);
+  alertTimer = setInterval(revisarAlertas, 30000);
+}
+async function revisarAlertas(){
+  if(!yo) return;
+  try{
+    const rows = await sb(`alertas?leida_at=is.null&or=(operador_nomina.eq.${yo.nomina},operador_nomina.eq.TODOS)&order=created_at.asc&select=id,mensaje,created_at`) || [];
+    const conocidas = new Set([...colaAlertas.map(a=>a.id), alertaActual ? alertaActual.id : null]);
+    for(const a of rows) if(!conocidas.has(a.id)) colaAlertas.push(a);
+    if(!alertaActual && colaAlertas.length) mostrarAlerta();
+  }catch(e){ /* la tabla alertas llega con gamificacion.sql */ }
+}
+function hablarAlerta(texto){
+  try{
+    if(!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(texto);
+    u.lang = "es-MX"; u.rate = 1; u.volume = 1;
+    speechSynthesis.speak(u);
+  }catch(e){ /* si el navegador bloquea la voz, la pantalla sigue siendo el aviso */ }
+}
+function mostrarAlerta(){
+  alertaActual = colaAlertas.shift() || null;
+  if(!alertaActual) return;
+  $("alerta-texto").textContent = alertaActual.mensaje;
+  $("alerta-overlay").classList.remove("oculto");
+  if(navigator.vibrate) navigator.vibrate([300,120,300]);
+  hablarAlerta(alertaActual.mensaje);
+  if(alertaVozTimer) clearTimeout(alertaVozTimer);
+  const idActual = alertaActual.id;
+  alertaVozTimer = setTimeout(()=>{ if(alertaActual && alertaActual.id === idActual) hablarAlerta(alertaActual.mensaje); }, 20000);
+}
+async function enteradoAlerta(){
+  if(alertaVozTimer){ clearTimeout(alertaVozTimer); alertaVozTimer = null; }
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  const a = alertaActual; alertaActual = null;
+  $("alerta-overlay").classList.add("oculto");
+  if(a){
+    try{ await sb(`alertas?id=eq.${a.id}`, {method:"PATCH", prefer:"return=minimal", body:{leida_at:new Date().toISOString()}}); }catch(e){}
+  }
+  if(colaAlertas.length) mostrarAlerta();
+}
+
+/* ---------- botón de emergencia (doble toque, avisa a Monitoreo) ---------- */
+function toqueSOS(){
+  if(!sosArmado){
+    sosArmado = true;
+    const b = $("btn-sos");
+    b.classList.add("armado");
+    b.textContent = "⚠️ ¿Confirmas la emergencia? Toca de nuevo";
+    if(navigator.vibrate) navigator.vibrate(120);
+    sosTimer = setTimeout(desarmarSOS, 6000);
+    return;
+  }
+  clearTimeout(sosTimer);
+  desarmarSOS();
+  registrarEmergencia();
+}
+function desarmarSOS(){
+  sosArmado = false;
+  const b = $("btn-sos");
+  b.classList.remove("armado");
+  b.textContent = "🆘 EMERGENCIA";
+}
+async function registrarEmergencia(){
+  let lat = ultimoGPS ? ultimoGPS.lat : (ultimoPunto ? ultimoPunto.lat : null);
+  let lng = ultimoGPS ? ultimoGPS.lng : (ultimoPunto ? ultimoPunto.lng : null);
+  if(lat === null){
+    try{ const p = await posicion(); lat = p.coords.latitude; lng = p.coords.longitude; }catch(e){}
+  }
+  let servicioId = tramoAbierto ? (tramoAbierto.servicio_id || null) : null;
+  let folio = null;
+  const s = serviciosHoy.find(x=>x.id===servicioId) || (serviciosHoy.length === 1 ? serviciosHoy[0] : null);
+  if(s){ servicioId = s.id; folio = s.folio; }
+  try{
+    await sb("emergencias", {method:"POST", prefer:"return=minimal",
+      body:{operador_nomina:yo.nomina, servicio_id:servicioId, folio, lat, lng}});
+    msg("🆘 Emergencia registrada. Monitoreo ya la ve en el tablero.");
+    if(navigator.vibrate) navigator.vibrate([200,80,200]);
+  }catch(e){
+    msg("No se pudo registrar la emergencia. Avisa a Monitoreo por teléfono, por favor.");
+  }
 }
 
 /* ---------- arranque ---------- */
@@ -420,6 +1747,11 @@ async function cargarHist(){
   $("d-origen").value = "CASA"; $("d-destino").value = "ESPECIAL";
   $("btn-login").onclick = login;
   $("btn-desp").onclick = iniciarDesplazamiento;
+  $("btn-vel").onclick = function(){ accionVel(this); };
+  $("btn-sos-vel").onclick = toqueSOS;
+  $("exceso-banner").onclick = toqueBannerExceso;
+  $("btn-sos").onclick = toqueSOS;
+  $("btn-enterado").onclick = enteradoAlerta;
   $("tab-salir").onclick = salir;
   $("tab-hoy").onclick = ()=>{ $("vista-hoy").classList.remove("oculto"); $("vista-hist").classList.add("oculto"); $("tab-hoy").classList.add("act"); $("tab-hist").classList.remove("act"); };
   $("tab-hist").onclick = ()=>{ $("vista-hist").classList.remove("oculto"); $("vista-hoy").classList.add("oculto"); $("tab-hist").classList.add("act"); $("tab-hoy").classList.remove("act"); cargarHist(); };

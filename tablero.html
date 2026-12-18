@@ -6,55 +6,131 @@
 <title>Tablero Servicios Especiales · SETTEPI</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0b3d66">
+<meta name="theme-color" content="#0B3D91">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
-  :root{--azul:#0b3d66;--amarillo:#f5b301;--fondo:#f2f5f8;--ok:#1e7d32;--gris:#5b6b7a;--rojo:#b3261e}
-  *{box-sizing:border-box} body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--fondo);color:#12212e}
-  header{background:var(--azul);color:#fff;padding:14px 16px}
+  :root{--azul:#0B3D91;--azul2:#1565c0;--amarillo:#ffc400;--fondo:#f2f5f8;--ok:#1e7d32;--gris:#5b6b7a;--rojo:#b3261e}
+  *{box-sizing:border-box} body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#dfe7f2;color:#12212e;line-height:1.5}
+  body::before{content:'';position:fixed;inset:0;background:url('fondo.jpg') center center/cover no-repeat;filter:blur(3px) brightness(1.07);transform:scale(1.06);z-index:-2}
+  body::after{content:'';position:fixed;inset:0;background:rgba(240,244,249,.88);z-index:-1}
+  header{background:linear-gradient(90deg,var(--azul),var(--azul2));color:#fff;padding:16px 18px;border-bottom:3px solid var(--amarillo);display:flex;align-items:center;gap:14px;box-shadow:0 2px 10px rgba(11,61,145,.18)}
+  header img{height:44px;background:#fff;border-radius:9px;padding:5px 8px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
   header h1{margin:0;font-size:19px} header .sub{font-size:13px;opacity:.85}
-  main{max-width:900px;margin:0 auto;padding:14px}
-  .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-  input{padding:11px;font-size:15px;border:1px solid #b9c6d0;border-radius:10px}
-  button{padding:11px 18px;border:0;border-radius:10px;font-size:15px;font-weight:bold;background:var(--azul);color:#fff;cursor:pointer}
-  table{width:100%;border-collapse:collapse;font-size:13.5px}
-  th,td{padding:7px 6px;border-bottom:1px solid #e3ecf3;text-align:left;vertical-align:top}
+  main{max-width:900px;margin:0 auto;padding:18px}
+  .card{background:#fff;border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 2px 10px rgba(11,61,145,.07);border:1px solid #e6edf3}
+  input{padding:13px 12px;font-size:15px;border:1px solid #b9c6d0;border-radius:10px}
+  button{padding:12px 18px;border:0;border-radius:10px;font-size:15px;font-weight:bold;background:var(--azul);color:#fff;cursor:pointer}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.5}
+  th,td{padding:10px 8px;border-bottom:1px solid #e3ecf3;text-align:left;vertical-align:top}
   th{color:var(--azul)} .ok{color:var(--ok);font-weight:bold} .no{color:var(--rojo);font-weight:bold}
   .mini{font-size:12.5px;color:var(--gris)} .oculto{display:none}
   a{color:var(--azul);font-weight:bold}
   .envivo{display:inline-block;background:#e0f2e4;color:var(--ok);border-radius:16px;padding:2px 10px;font-size:12px;font-weight:bold}
+  select,textarea{padding:13px 12px;font-size:15px;border:1px solid #b9c6d0;border-radius:10px;font-family:Arial,Helvetica,sans-serif}
+  textarea{width:100%;min-height:64px}
+  /* Emergencias sin atender: banner fijo SETTEPI (azul/amarillo, sin rojo) */
+  #emergencias:not(:empty){background:linear-gradient(120deg,var(--azul),var(--azul2));color:#fff;border:2px solid var(--amarillo);border-radius:12px;padding:16px 18px;margin-bottom:18px}
+  #emergencias .emg{background:rgba(255,255,255,.12);border-left:6px solid var(--amarillo);border-radius:8px;padding:11px 13px;margin-top:12px}
+  #emergencias .emg strong{color:var(--amarillo);font-size:15.5px}
+  #emergencias .emg a{color:var(--amarillo)}
+  #emergencias .emg button{background:var(--amarillo);color:var(--azul);padding:7px 14px;font-size:13.5px;margin-left:8px}
+  .top3 span{display:inline-block;background:#fff8e1;border:1.5px solid var(--amarillo);border-radius:16px;padding:4px 12px;margin:2px 4px 2px 0;font-weight:bold;font-size:13.5px}
+  .cancelado{color:var(--rojo);font-weight:bold}
+  /* Ver ruta / mapa del recorrido */
+  .btn-ruta{padding:6px 12px;font-size:12.5px;margin-top:5px;background:#eef4fa;color:var(--azul);border:1.5px solid var(--azul)}
+  #mapa-ruta{height:380px;border-radius:10px;border:1px solid #b9c6d0;background:#dfe9f2}
+  .leyenda span{display:inline-block;margin:2px 10px 2px 0;font-size:12.5px;font-weight:bold}
+  .leyenda i{display:inline-block;width:22px;height:5px;border-radius:3px;vertical-align:middle;margin-right:5px}
+  .tramo-res{border:1px solid #e3ecf3;border-left:6px solid var(--azul);border-radius:8px;padding:12px 14px;margin-top:12px}
+  .tramo-res ul{margin:6px 0 0;padding-left:18px}
+  .tramo-res li{margin:3px 0}
+  /* Panel en vivo de excesos */
+  .exc-item{border-left:6px solid var(--rojo);background:#fdf1f0;border-radius:8px;padding:11px 14px;margin-top:12px;font-size:13.5px}
+  /* Operador del Mes en el tablero */
+  .mes-flex{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+  .mes-flex img{width:140px;height:140px;object-fit:cover;border-radius:50%;border:4px solid var(--amarillo)}
+  .foto-pend{display:flex;align-items:center;justify-content:center;width:140px;height:140px;border-radius:50%;border:4px dashed var(--amarillo);color:var(--gris);font-size:13px;text-align:center;padding:10px}
 </style>
 </head>
 <body>
 <header>
-  <h1>Tablero · Servicios Especiales</h1>
-  <div class="sub">SETTEPI DE ORIENTE — confirmaciones, llegadas, recorridos y km en vivo</div>
+  <img src="settepi-logo.png" alt="SETTEPI">
+  <div>
+    <h1>Tablero · Servicios Especiales</h1>
+    <div class="sub">SETTEPI DE ORIENTE — confirmaciones, llegadas, recorridos y km en vivo</div>
+  </div>
 </header>
 <main>
   <section id="vista-login" class="card">
     <p><strong>Acceso administrador</strong></p>
-    <p class="mini">Nómina de administrador y teléfono, como en Base de Placas.</p>
+    <p class="mini">Nómina de administrador y tu apellido (paterno o materno), como en Base de Placas. Sin mayúsculas ni acentos.</p>
     <p><input id="in-nomina" inputmode="numeric" placeholder="Nómina" style="width:200px">
-       <input id="in-telefono" inputmode="tel" placeholder="Teléfono" style="width:200px">
+       <input id="in-apellido" placeholder="Apellido" style="width:200px">
        <button id="btn-login">Entrar</button></p>
     <p class="mini" id="login-msg"></p>
   </section>
 
   <section id="vista-tablero" class="oculto">
+    <div id="emergencias"></div>
+    <div class="card oculto" id="card-premios">
+      <h3 style="margin-top:0">🎁 Premios por estrellas</h3>
+      <div id="premios"><p class="mini">—</p></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">📣 Enviar alerta a operador</h3>
+      <p class="mini">La alerta aparece en pantalla completa en la app del operador (y se lee en voz alta). Ejemplo: «⚠️ Accidente adelante, cambia de ruta».</p>
+      <p><select id="al-operador" style="min-width:280px"></select></p>
+      <p><textarea id="al-mensaje" placeholder="Texto de la alerta…"></textarea></p>
+      <p><button id="btn-alerta">Enviar alerta</button> <span class="mini" id="al-msg"></span></p>
+    </div>
+    <div class="card top3">
+      <h3 style="margin-top:0">🏆 Top 3 del mes</h3>
+      <div id="top3"><p class="mini">—</p></div>
+    </div>
+    <div class="card oculto" id="card-mes">
+      <h3 style="margin-top:0">🏆 Operador del Mes</h3>
+      <div id="mes"><p class="mini">—</p></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">🚨 Excesos de velocidad <span id="excesos-titulo">de hoy</span></h3>
+      <div id="excesos-hoy"><p class="mini">—</p></div>
+    </div>
     <div class="card">
       <label><strong>Fecha:</strong> <input type="date" id="in-fecha"></label>
       <button id="btn-ver">Ver</button>
       <span class="envivo">● Actualización automática cada 30 s</span>
       <span class="mini" id="actualizado"></span>
       <p class="mini" id="resumen" style="margin:8px 0 0"></p>
+      <hr style="border:0;border-top:1px solid #e3ecf3;margin:12px 0">
+      <label><strong>Descargar servicios:</strong> desde <input type="date" id="in-desde"></label>
+      <label>hasta <input type="date" id="in-hasta"></label>
+      <button id="btn-descargar">⬇️ Descargar servicios (CSV)</button>
+      <span class="mini" id="dl-msg"></span>
+      <p class="mini" style="margin:6px 0 0">CSV listo para Excel: una fila por servicio con km por tramo, velocidades, excesos, manejo suave, comentario del cliente y sello de Monitoreo; al final del mismo archivo va el detalle de los eventos de exceso.</p>
     </div>
     <div class="card" style="overflow-x:auto">
       <table>
         <thead><tr>
           <th>Folio</th><th>Cliente / Ruta</th><th>Operador</th><th>Conf. entrada</th>
-          <th>Conf. salida</th><th>Tramos / estado</th><th>Km folio</th>
+          <th>Conf. salida</th><th>Tramos / estado</th><th>Km folio</th><th>Monitoreo</th><th>Nivel</th>
         </tr></thead>
-        <tbody id="filas"><tr><td colspan="7" class="mini">Cargando…</td></tr></tbody>
+        <tbody id="filas"><tr><td colspan="9" class="mini">Cargando…</td></tr></tbody>
       </table>
+    </div>
+    <div class="card oculto" id="card-ruta">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <h3 style="margin:0" id="ruta-titulo">Ruta del servicio</h3>
+        <button id="btn-cerrar-ruta" style="padding:8px 14px;font-size:13.5px">Cerrar ✕</button>
+      </div>
+      <p class="mini leyenda" style="margin:8px 0">
+        <span><i style="background:#ff8f00"></i>Desplazamiento</span>
+        <span><i style="background:#1565c0"></i>Servicio de ida</span>
+        <span><i style="background:#1e9e42"></i>Servicio de regreso</span>
+        <span>🔴 Punto con exceso de velocidad</span>
+      </p>
+      <div id="mapa-ruta"></div>
+      <div id="ruta-detalle"><p class="mini">Cargando recorrido…</p></div>
     </div>
     <div class="card">
       <h3 style="margin-top:0">Tramos abiertos ahora</h3>
@@ -81,12 +157,63 @@ async function sb(path){
   if(!r.ok) throw new Error("Supabase " + r.status);
   return r.json();
 }
+async function sbWrite(path, method, body){
+  const r = await fetch(CFG.SUPABASE_URL + "/rest/v1/" + path, {
+    method, headers:{apikey:CFG.SUPABASE_ANON_KEY, Authorization:"Bearer " + CFG.SUPABASE_ANON_KEY,
+      "Content-Type":"application/json", Prefer:"return=minimal"},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if(!r.ok) throw new Error("Supabase " + r.status);
+}
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+/* ---------- login: nómina + apellido (misma regla que la app del operador) ---------- */
+const PARTICULAS = ["DE","DEL","LA","LOS","LAS"];
+function normTxt(s){
+  return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z ]/g," ").replace(/\s+/g," ").trim();
+}
+function consumirApellido(w, i){
+  const partes = [];
+  while(i < w.length && PARTICULAS.includes(w[i]) && partes.length < 3){ partes.push(w[i]); i++; }
+  if(partes.length && i < w.length){ partes.push(w[i]); i++; }
+  if(!partes.length && i < w.length){ partes.push(w[i]); i++; }
+  return [partes.join(" "), i];
+}
+function derivarApellidos(nombre){
+  const w = normTxt(nombre).split(" ").filter(Boolean);
+  if(!w.length) return {paterno:"", materno:""};
+  const [paterno, i] = consumirApellido(w, 0);
+  const [materno] = consumirApellido(w, i);
+  return {paterno, materno};
+}
+function apellidoCoincide(op, entrada){
+  const e = normTxt(entrada);
+  if(!e) return false;
+  let p = normTxt(op.apellido_paterno), m = normTxt(op.apellido_materno);
+  if(!p && !m){ const d = derivarApellidos(op.nombre); p = d.paterno; m = d.materno; }
+  const cand = new Set();
+  for(const c of [p, m]){
+    if(!c) continue;
+    cand.add(c);
+    const partes = c.split(" ");
+    if(partes.length > 1 && PARTICULAS.includes(partes[0])){
+      cand.add(partes.slice(1).join(" "));
+      cand.add(partes[partes.length - 1]);
+    }
+  }
+  return cand.has(e);
+}
 async function login(){
-  const nomina = $("in-nomina").value.trim(), tel = $("in-telefono").value.replace(/\D/g,"");
+  const nomina = $("in-nomina").value.trim(), ap = $("in-apellido").value;
   if(nomina !== CFG.ADMIN_NOMINA){ $("login-msg").textContent = "Esa nómina no es de administrador."; return; }
   try{
-    const rows = await sb(`operadores?nomina=eq.${nomina}&telefono=eq.${encodeURIComponent(tel)}&select=nomina,nombre`);
+    let rows = null;
+    try{
+      rows = await sb(`operadores?nomina=eq.${nomina}&select=nomina,nombre,apellido_paterno,apellido_materno`);
+    }catch(e){
+      rows = await sb(`operadores?nomina=eq.${nomina}&select=nomina,nombre`);
+    }
     if(!rows.length){ $("login-msg").textContent = "Datos no encontrados."; return; }
+    if(!apellidoCoincide(rows[0], ap)){ $("login-msg").textContent = "Ese apellido no coincide con la nómina."; return; }
     localStorage.setItem("se_admin", JSON.stringify(rows[0]));
     entrar();
   }catch(e){ $("login-msg").textContent = "No se pudo verificar. Revisa la conexión."; }
@@ -95,10 +222,87 @@ function entrar(){
   $("vista-login").classList.add("oculto");
   $("vista-tablero").classList.remove("oculto");
   $("in-fecha").value = hoyMX();
+  $("in-desde").value = hoyMX();
+  $("in-hasta").value = hoyMX();
+  cargarOperadores();
   cargar(); setInterval(cargar, 30000);
+}
+/* ---------- alertas a operadores ---------- */
+async function cargarOperadores(){
+  try{
+    const ops = await sb(`operadores?activo=eq.true&order=nombre.asc&select=nomina,nombre`) || [];
+    $("al-operador").innerHTML = '<option value="TODOS">📣 Todos los operadores activos</option>' +
+      ops.map(o=>`<option value="${o.nomina}">${esc(o.nombre)} · ${o.nomina}</option>`).join("");
+  }catch(e){}
+}
+async function enviarAlerta(){
+  const destino = $("al-operador").value, texto = $("al-mensaje").value.trim();
+  if(!texto){ $("al-msg").textContent = "Escribe el texto de la alerta."; return; }
+  try{
+    await sbWrite("alertas", "POST", {operador_nomina: destino, mensaje: texto});
+    $("al-msg").textContent = "✅ Alerta enviada a " + (destino === "TODOS" ? "todos los operadores" : destino) + " · " + horaMX(Date.now());
+    $("al-mensaje").value = "";
+  }catch(e){ $("al-msg").textContent = "No se pudo enviar (¿ya se aplicó gamificacion.sql?)."; }
+}
+/* ---------- emergencias ---------- */
+async function atenderEmergencia(id){
+  try{
+    await sbWrite(`emergencias?id=eq.${id}`, "PATCH", {atendida_at: new Date().toISOString()});
+    cargar();
+  }catch(e){}
+}
+/* Marca los premios ganados del operador como entregados: sube
+   premios_reclamados a floor(total/100); el operador deja de ver la
+   celebración y su conteo sigue acumulando hacia el siguiente 100. */
+async function entregarPremio(i){
+  const p = (window._premiosPend || [])[i];
+  if(!p) return;
+  try{
+    await sbWrite(`operadores?nomina=eq.${encodeURIComponent(p.nomina)}`, "PATCH", {premios_reclamados: p.nuevoRec});
+    cargar();
+  }catch(e){ alert("No se pudo registrar la entrega del premio."); }
 }
 async function cargar(){
   const fecha = $("in-fecha").value || hoyMX();
+  // Emergencias sin atender: banner fijo arriba (paleta SETTEPI)
+  try{
+    const emg = await sb(`emergencias?atendida_at=is.null&order=created_at.asc&select=*,operadores(nombre)`) || [];
+    $("emergencias").innerHTML = emg.length
+      ? `<strong style="font-size:16.5px">🆘 EMERGENCIAS SIN ATENDER (${emg.length})</strong>` + emg.map(e=>`<div class="emg"><strong>${esc((e.operadores||{}).nombre || e.operador_nomina)}</strong> · Folio ${e.folio ?? "—"} · ${horaMX(e.created_at)} · ${e.lat != null ? `<a href="https://www.google.com/maps/search/?api=1&query=${e.lat},${e.lng}" target="_blank" rel="noopener">📍 Ver ubicación</a>` : "sin ubicación"}<button onclick="atenderEmergencia('${e.id}')">Atendida</button></div>`).join("")
+      : "";
+  }catch(e){ $("emergencias").innerHTML = ""; }
+  // Premios por estrellas: cada 100 ⭐ = 1 premio; queda pendiente si los
+  // premios ganados (floor(total/100)) superan los ya entregados
+  // (operadores.premios_reclamados). El conteo del operador sigue acumulando.
+  try{
+    const ptsE = await sb(`puntos?concepto=eq.ESTRELLA&select=operador_nomina,puntos`) || [];
+    const totE = {};
+    for(const p of ptsE) totE[p.operador_nomina] = (totE[p.operador_nomina]||0) + (Number(p.puntos)||0);
+    const opsE = await sb(`operadores?select=nomina,nombre,premios_reclamados`) || [];
+    const pend = [];
+    for(const o of opsE){
+      const t = totE[o.nomina] || 0, ganados = Math.floor(t / 100), rec = Number(o.premios_reclamados) || 0;
+      if(ganados > rec) pend.push({nomina:o.nomina, nombre:o.nombre, total:t, porReclamar:ganados - rec, nuevoRec:ganados});
+    }
+    window._premiosPend = pend;
+    $("card-premios").classList.remove("oculto");
+    $("premios").innerHTML = pend.length
+      ? pend.map((p,i)=>`<p style="margin:6px 0">🎁 <strong>${esc(p.nombre)}</strong> · ⭐ ${p.total} estrellas · <strong>Premio por reclamar</strong> <button onclick="entregarPremio(${i})">Premio entregado</button></p>`).join("")
+      : '<p class="mini">Sin premios por reclamar. Cada 100 estrellas = 1 premio.</p>';
+  }catch(e){ $("card-premios").classList.add("oculto"); }   // premios llega con gamificacion.sql
+  // Gamificación: nivel por operador del ciclo en curso + Top 3 del mes
+  const ciclo = hoyMX().slice(0,7);
+  const nivelPor = {};
+  try{
+    const cals = await sb(`calificaciones?ciclo=eq.${ciclo}&order=calificacion.desc&select=operador_nomina,calificacion,nivel`) || [];
+    const nombres = {};
+    for(const o of (await sb(`operadores?select=nomina,nombre`) || [])) nombres[o.nomina] = o.nombre;
+    for(const c of cals) nivelPor[c.operador_nomina] = c;
+    const medallas = ["🥇","🥈","🥉"];
+    $("top3").innerHTML = cals.length
+      ? cals.slice(0,3).map((c,i)=>`<span>${medallas[i]} ${esc(nombres[c.operador_nomina] || c.operador_nomina)} · ${Number(c.calificacion).toFixed(1)} (${c.nivel})</span>`).join("")
+      : '<p class="mini">Aún no hay calificaciones calculadas para este mes.</p>';
+  }catch(e){ $("top3").innerHTML = '<p class="mini">Gamificación aún no activa.</p>'; }
   try{
     const servs = await sb(`servicios?fecha=eq.${fecha}&order=folio.asc&select=*`) || [];
     const ids = servs.map(s=>s.id);
@@ -110,6 +314,7 @@ async function cargar(){
     const confPor = {}, tramoPor = {};
     for(const c of confs) (confPor[c.servicio_id] = confPor[c.servicio_id] || {})[c.tipo] = c;
     for(const t of tramos) (tramoPor[t.servicio_id] = tramoPor[t.servicio_id] || []).push(t);
+    window._serviciosDia = servs; window._tramosPorServ = tramoPor;
     let nConf = 0;
     $("filas").innerHTML = servs.length ? servs.map(s=>{
       const c = confPor[s.id] || {}, ts = tramoPor[s.id] || [];
@@ -124,10 +329,12 @@ async function cargar(){
         <td>${s.operador_nombre||"—"}<br><span class="mini">${s.placas||""} ${s.unidad_texto?("· U "+s.unidad_texto):""}</span></td>
         <td>${c.ENTRADA ? `<span class="ok">✓ ${horaMX(c.ENTRADA.fecha_hora)}</span><br><span class="mini">${c.ENTRADA.nomina}</span>` : "<span class='no'>Pendiente</span>"}</td>
         <td>${c.SALIDA ? `<span class="ok">✓ ${horaMX(c.SALIDA.fecha_hora)}</span><br><span class="mini">${c.SALIDA.nomina}</span>` : "—"}</td>
-        <td>${estado}<br><span class="mini">${ts.map(t=>(t.tipo_tramo==="SERVICIO"?(t.es_regreso?"Regreso":"Ida"):"Desp.")+" "+(t.km??"—")+" km").join(" · ")||""}</span></td>
+        <td>${estado}<br><span class="mini">${ts.map(t=>(t.tipo_tramo==="SERVICIO"?(t.es_regreso?"Regreso":"Ida"):"Desp.")+" "+(t.km??"—")+" km").join(" · ")||""}</span><br><button class="btn-ruta" onclick="verRuta('${s.id}')">🗺️ Ver ruta</button></td>
         <td><strong>${kmTotal ? kmTotal.toFixed(2) : "—"}</strong></td>
+        <td>${s.monitoreo_estatus ? (s.monitoreo_estatus === "CANCELADO" ? '<span class="cancelado">🚫 CANCELADO</span>' : `<strong>${esc(s.monitoreo_estatus)}</strong>`) + (s.monitoreo_hora ? `<br><span class="mini">${horaMX(s.monitoreo_hora)}</span>` : "") : "—"}</td>
+        <td>${s.nomina && nivelPor[s.nomina] ? `${nivelPor[s.nomina].nivel === "Oro" ? "🥇" : (nivelPor[s.nomina].nivel === "Plata" ? "🥈" : "🥉")} ${nivelPor[s.nomina].nivel}<br><span class="mini">${Number(nivelPor[s.nomina].calificacion).toFixed(1)} · ${ciclo}</span>` : "—"}</td>
       </tr>`;
-    }).join("") : '<tr><td colspan="7" class="mini">Sin servicios en esta fecha.</td></tr>';
+    }).join("") : '<tr><td colspan="9" class="mini">Sin servicios en esta fecha.</td></tr>';
     $("resumen").textContent = `${servs.length} servicios · ${nConf} con entrada confirmada · ${servs.length-nConf} pendientes de confirmar`;
     $("actualizado").textContent = "· actualizado " + horaMX(Date.now());
 
@@ -143,12 +350,277 @@ async function cargar(){
       }
       $("abiertos").innerHTML = html.join("");
     }
+    await pintarExcesos(servs, tramoPor, fecha);
+    cargarMes();
   }catch(e){
-    $("filas").innerHTML = '<tr><td colspan="7" class="mini">Error al cargar. Se reintenta en 30 s.</td></tr>';
+    $("filas").innerHTML = '<tr><td colspan="9" class="mini">Error al cargar. Se reintenta en 30 s.</td></tr>';
   }
+}
+/* ---------- límites de velocidad (los de Hector: LOCAL 60 / FORÁNEO 80) ---------- */
+function limiteDe(s){ return String((s && s.tipo_serv) || "").toUpperCase().startsWith("LOCAL") ? 60 : 80; }
+function mapsLink(lat, lng){ return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`; }
+
+/* ---------- panel en vivo: excesos de velocidad de la fecha en pantalla ----------
+   Se alimenta de puntos_gps (el mismo registro del GPS; no duplica nada)
+   y se refresca con el cargar() normal de cada 30 s. */
+async function pintarExcesos(servs, tramoPor, fecha){
+  try{
+    $("excesos-titulo").textContent = (fecha === hoyMX()) ? "de hoy" : ("del " + fecha);
+    const tramoServ = {}, tramoIds = [];
+    for(const s of servs) for(const t of (tramoPor[s.id] || [])){ tramoServ[t.id] = s; tramoIds.push(t.id); }
+    if(!tramoIds.length){ $("excesos-hoy").innerHTML = '<p class="mini">Sin recorridos registrados en esta fecha.</p>'; return; }
+    let pts = [];
+    for(let i=0;i<tramoIds.length;i+=60){
+      const lote = tramoIds.slice(i, i+60);
+      const rows = await sb(`puntos_gps?tramo_id=in.(${lote.join(",")})&velocidad=gt.60&order=fecha_hora.desc&limit=500&select=tramo_id,fecha_hora,lat,lng,velocidad`) || [];
+      pts = pts.concat(rows);
+    }
+    const items = [];
+    for(const p of pts){
+      const s = tramoServ[p.tramo_id]; if(!s) continue;
+      const lim = limiteDe(s);
+      if(Number(p.velocidad) > lim) items.push({s, p, lim});
+    }
+    items.sort((a,b)=> new Date(b.p.fecha_hora) - new Date(a.p.fecha_hora));
+    $("excesos-hoy").innerHTML = items.length
+      ? `<p class="mini" style="margin:0">${items.length} punto(s) sobre el límite (LOCAL 60 · FORÁNEO 80 km/h), del más reciente al más antiguo:</p>` +
+        items.slice(0,40).map(({s,p,lim})=>`<div class="exc-item">🚨 <strong>${esc(s.operador_nombre||"—")}</strong> · Folio ${s.folio} · <strong>${Math.round(Number(p.velocidad))} km/h</strong> (límite ${lim}) · ${horaMX(p.fecha_hora)} · <a href="${mapsLink(p.lat,p.lng)}" target="_blank" rel="noopener">📍 Ver punto</a></div>`).join("") +
+        (items.length > 40 ? `<p class="mini">… y ${items.length-40} más (el detalle completo va en la descarga CSV).</p>` : "")
+      : '<p class="mini">✅ Sin excesos de velocidad en esta fecha.</p>';
+  }catch(e){ $("excesos-hoy").innerHTML = '<p class="mini">No se pudo revisar; se reintenta en 30 s.</p>'; }
+}
+
+/* ---------- Operador del Mes (ciclo cerrado más reciente) ----------
+   Muestra el Top 3 del ciclo cerrado y la foto del #1 desde
+   `reconocimientos` (o «foto pendiente» si aún no la sube). */
+async function cargarMes(){
+  try{
+    const cicloAct = hoyMX().slice(0,7);
+    const filas = await sb(`calificaciones?select=ciclo&order=ciclo.desc&limit=300`) || [];
+    const ciclos = [...new Set(filas.map(f=>f.ciclo))].filter(c=>c < cicloAct).sort().reverse();
+    if(!ciclos.length){ $("card-mes").classList.add("oculto"); return; }
+    const ciclo = ciclos[0];
+    const top = await sb(`calificaciones?ciclo=eq.${ciclo}&order=calificacion.desc&limit=3&select=operador_nomina,calificacion,nivel`) || [];
+    if(!top.length){ $("card-mes").classList.add("oculto"); return; }
+    const noms = top.map(t=>t.operador_nomina).join(",");
+    const ops = await sb(`operadores?nomina=in.(${noms})&select=nomina,nombre`) || [];
+    const nombres = {}; for(const o of ops) nombres[o.nomina] = o.nombre;
+    let foto = null, plantilla = null;
+    try{
+      const rec = await sb(`reconocimientos?ciclo=eq.${ciclo}&nomina=eq.${top[0].operador_nomina}&select=foto,plantilla`) || [];
+      if(rec.length){ foto = rec[0].foto; plantilla = rec[0].plantilla; }
+    }catch(e){
+      try{
+        const rec = await sb(`reconocimientos?ciclo=eq.${ciclo}&nomina=eq.${top[0].operador_nomina}&select=foto`) || [];
+        if(rec.length) foto = rec[0].foto;
+      }catch(e2){ /* la tabla llega con gamificacion.sql */ }
+    }
+    const medallas = ["🥇","🥈","🥉"];
+    $("card-mes").classList.remove("oculto");
+    $("mes").innerHTML = `<div class="mes-flex">
+      <div>${plantilla ? `<img src="${plantilla}" alt="Plantilla del Operador del Mes" style="width:300px;max-width:100%;height:auto;border-radius:12px;border:3px solid var(--amarillo)">` : (foto ? `<img src="${foto}" alt="Foto del Operador del Mes">` : '<div class="foto-pend">📸 Foto pendiente</div>')}</div>
+      <div>
+        <p style="margin:2px 0"><strong>Ciclo ${esc(ciclo)}</strong></p>
+        ${top.map((t,i)=>`<p style="margin:4px 0">${medallas[i]} <strong>${esc(nombres[t.operador_nomina] || t.operador_nomina)}</strong> · ${Number(t.calificacion).toFixed(1)} · Nivel ${esc(t.nivel)}${i===0 ? (plantilla ? " · 🎨 plantilla generada" : (foto ? " · 📸 foto recibida, plantilla pendiente" : " · <span class='no'>foto pendiente</span>")) : ""}</p>`).join("")}
+      </div>
+    </div>`;
+  }catch(e){ $("card-mes").classList.add("oculto"); }
+}
+
+/* ---------- mapa de la ruta que tomó el operador (Leaflet + OSM) ---------- */
+let mapaRuta = null, capaRuta = null, leafletPromesa = null;
+function asegurarLeaflet(){
+  if(window.L) return Promise.resolve();
+  if(leafletPromesa) return leafletPromesa;
+  leafletPromesa = new Promise((res, rej)=>{
+    const css = document.createElement("link");
+    css.rel = "stylesheet"; css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+    document.head.appendChild(css);
+    const sc = document.createElement("script");
+    sc.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+    sc.onload = ()=>res(); sc.onerror = ()=>rej(new Error("Leaflet no cargó"));
+    document.body.appendChild(sc);
+  });
+  return leafletPromesa;
+}
+const COLOR_TRAMO = t => t.tipo_tramo === "DESPLAZAMIENTO" ? "#ff8f00" : (t.es_regreso ? "#1e9e42" : "#1565c0");
+const NOMBRE_TRAMO = t => t.tipo_tramo === "SERVICIO" ? (t.es_regreso ? "Servicio de regreso" : "Servicio de ida") : ("Desplazamiento " + t.origen_tipo + " → " + t.destino_tipo);
+async function puntosDeTramo(tramoId){
+  let todos = [], off = 0;
+  while(todos.length < 10000){
+    const rows = await sb(`puntos_gps?tramo_id=eq.${tramoId}&order=fecha_hora.asc&limit=1000&offset=${off}&select=lat,lng,fecha_hora,velocidad,km_tramo`) || [];
+    todos = todos.concat(rows);
+    if(rows.length < 1000) break;
+    off += 1000;
+  }
+  return todos;
+}
+async function verRuta(servicioId){
+  const s = (window._serviciosDia || []).find(x=>x.id===servicioId);
+  if(!s) return;
+  $("card-ruta").classList.remove("oculto");
+  $("ruta-titulo").textContent = `Ruta · Folio ${s.folio} · ${s.cliente || ""}`;
+  $("ruta-detalle").innerHTML = '<p class="mini">Cargando recorrido…</p>';
+  $("card-ruta").scrollIntoView({behavior:"smooth", block:"start"});
+  const lim = limiteDe(s);
+  try{
+    await asegurarLeaflet();
+    if(!mapaRuta){
+      mapaRuta = L.map("mapa-ruta").setView([19.0413,-98.2062], 11);   // Puebla
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"&copy; OpenStreetMap"}).addTo(mapaRuta);
+      capaRuta = L.layerGroup().addTo(mapaRuta);
+    }
+    setTimeout(()=>{ try{ mapaRuta.invalidateSize(); }catch(e){} }, 250);
+    capaRuta.clearLayers();
+    const tramos = await sb(`tramos?servicio_id=eq.${servicioId}&order=inicio_ts.asc&select=*`) || [];
+    const todos = [], bloques = [];
+    let primero = null, ultimo = null;
+    for(const t of tramos){
+      const pts = await puntosDeTramo(t.id);
+      const latlngs = pts.map(p=>[Number(p.lat), Number(p.lng)]);
+      for(const ll of latlngs) todos.push(ll);
+      if(latlngs.length){ if(!primero) primero = latlngs[0]; ultimo = latlngs[latlngs.length-1]; }
+      const color = COLOR_TRAMO(t);
+      if(latlngs.length > 1) L.polyline(latlngs, {color, weight:4, opacity:.85}).addTo(capaRuta);
+      const excesos = pts.filter(p=>Number(p.velocidad) > lim);
+      for(const p of excesos){
+        L.circleMarker([Number(p.lat), Number(p.lng)], {radius:6, color:"#b3261e", fillColor:"#b3261e", fillOpacity:.85}).addTo(capaRuta)
+          .bindPopup(`🚨 Exceso: <strong>${Math.round(Number(p.velocidad))} km/h</strong> (límite ${lim})<br>${horaMX(p.fecha_hora)}`);
+      }
+      const kmT = t.estado === "CERRADO" ? (Number(t.km)||0) : pts.reduce((a,x)=>a+(Number(x.km_tramo)||0),0);
+      const vels = pts.map(x=>Number(x.velocidad)).filter(v=>!isNaN(v) && v > 0);
+      const vmax = t.vel_max != null ? Number(t.vel_max) : (vels.length ? Math.max(...vels) : null);
+      const vprom = t.vel_prom != null ? Number(t.vel_prom) : (vels.length ? Math.round(vels.reduce((a,b)=>a+b,0)/vels.length*10)/10 : null);
+      bloques.push(`<div class="tramo-res" style="border-left-color:${color}">
+        <strong>${NOMBRE_TRAMO(t)}</strong> · ${t.estado === "ABIERTO" ? '<span class="ok">En curso (ruta parcial)</span>' : "Cerrado"} · ${horaMX(t.inicio_ts)}${t.fin_ts ? " – " + horaMX(t.fin_ts) : ""}<br>
+        <span class="mini">Km: <strong>${kmT.toFixed(2)}</strong> · Vel. máx: <strong>${vmax !== null ? Math.round(vmax) : "—"} km/h</strong> · Vel. prom: <strong>${vprom !== null ? vprom.toFixed(0) : "—"} km/h</strong> · Límite: ${lim} km/h · ${pts.length} puntos GPS</span>
+        ${excesos.length ? `<ul>${excesos.map(p=>`<li>🚨 ${horaMX(p.fecha_hora)} · <strong>${Math.round(Number(p.velocidad))} km/h</strong> (límite ${lim}) · <a href="${mapsLink(p.lat,p.lng)}" target="_blank" rel="noopener">📍 Ver en Maps</a></li>`).join("")}</ul>` : '<p class="mini" style="margin:4px 0 0">✅ Sin excesos en este tramo.</p>'}
+      </div>`);
+    }
+    if(primero) L.marker(primero).addTo(capaRuta).bindPopup("▶ Inicio del recorrido");
+    if(ultimo && ultimo !== primero) L.marker(ultimo).addTo(capaRuta).bindPopup("⏹ Último punto registrado");
+    if(todos.length) mapaRuta.fitBounds(todos, {padding:[25,25]});
+    $("ruta-detalle").innerHTML = tramos.length
+      ? `<p class="mini" style="margin:10px 0 0">Operador: <strong>${esc(s.operador_nombre||"—")}</strong> · ${esc(s.origen||"")} → ${esc(s.destino||"")} · Tipo: ${esc(s.tipo_serv||"")} (límite ${lim} km/h)${s.manejo_suave != null ? ` · Manejo suave: <strong>${Number(s.manejo_suave).toFixed(0)}/100</strong>` : ""}</p>` + bloques.join("")
+      : '<p class="mini" style="margin:10px 0 0">Este servicio aún no tiene tramos ni puntos GPS registrados.</p>';
+    setTimeout(()=>{ try{ mapaRuta.invalidateSize(); }catch(e){} }, 400);
+  }catch(e){
+    $("ruta-detalle").innerHTML = '<p class="mini">No se pudo cargar el recorrido (revisa la conexión o que Leaflet haya cargado). Los km y velocidades siguen en la tabla y en la descarga CSV.</p>';
+  }
+}
+function cerrarRuta(){ $("card-ruta").classList.add("oculto"); }
+
+/* ---------- descarga de servicios por rango (CSV para Excel) ---------- */
+function csvCel(v){ return '"' + String(v ?? "").replace(/"/g,'""') + '"'; }
+function csvNum(n, dec){
+  if(n === null || n === undefined || n === "" || isNaN(Number(n))) return "";
+  return Number(n).toFixed(dec ?? 2).replace(".", ",");
+}
+function fechaHoraMX(ts){
+  if(!ts) return "";
+  const f = new Intl.DateTimeFormat("es-MX",{timeZone:"America/Mexico_City",day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date(ts));
+  return f + " " + horaMX(ts).replace(" h", "");
+}
+function soloFechaMX(ts){
+  return new Intl.DateTimeFormat("es-MX",{timeZone:"America/Mexico_City",day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date(ts));
+}
+async function sbEnLotes(tabla, columna, ids, extra){
+  let out = [];
+  for(let i=0;i<ids.length;i+=80){
+    const rows = await sb(`${tabla}?${columna}=in.(${ids.slice(i,i+80).join(",")})${extra || ""}`) || [];
+    out = out.concat(rows);
+  }
+  return out;
+}
+async function descargarServicios(){
+  const d1 = $("in-desde").value, d2 = $("in-hasta").value;
+  if(!d1 || !d2 || d1 > d2){ $("dl-msg").textContent = "Revisa el rango de fechas."; return; }
+  const btn = $("btn-descargar");
+  btn.disabled = true; $("dl-msg").textContent = "Generando…";
+  try{
+    const servs = await sb(`servicios?fecha=gte.${d1}&fecha=lte.${d2}&order=fecha.asc,folio.asc&select=*`) || [];
+    if(!servs.length){ $("dl-msg").textContent = "Sin servicios en ese rango."; btn.disabled = false; return; }
+    const ids = servs.map(s=>s.id);
+    const confs = await sbEnLotes("confirmaciones", "servicio_id", ids, "&select=servicio_id,tipo,fecha_hora");
+    const tramos = await sbEnLotes("tramos", "servicio_id", ids, "&select=*");
+    const confPor = {}, tramoPor = {};
+    for(const c of confs) (confPor[c.servicio_id] = confPor[c.servicio_id] || {})[c.tipo] = c;
+    for(const t of tramos) (tramoPor[t.servicio_id] = tramoPor[t.servicio_id] || []).push(t);
+    // Excesos: puntos sobre 60 (el menor de los límites), clasificados por folio
+    const tramoServ = {}; for(const t of tramos) tramoServ[t.id] = t.servicio_id;
+    const servPor = {}; for(const s of servs) servPor[s.id] = s;
+    let excPts = [];
+    const tramoIds = tramos.map(t=>t.id);
+    for(let i=0;i<tramoIds.length;i+=80){
+      let off = 0;
+      while(true){
+        const rows = await sb(`puntos_gps?tramo_id=in.(${tramoIds.slice(i,i+80).join(",")})&velocidad=gt.60&order=fecha_hora.asc&limit=1000&offset=${off}&select=tramo_id,fecha_hora,lat,lng,velocidad`) || [];
+        excPts = excPts.concat(rows);
+        if(rows.length < 1000) break;
+        off += 1000;
+      }
+    }
+    const excesosPor = {}, detalle = [];
+    for(const p of excPts){
+      const s = servPor[tramoServ[p.tramo_id]]; if(!s) continue;
+      const lim = limiteDe(s);
+      if(Number(p.velocidad) > lim){ excesosPor[s.id] = (excesosPor[s.id] || 0) + 1; detalle.push({s, p, lim}); }
+    }
+    const filas = [["Fecha","Folio","Cliente","Origen","Destino","Operador","Nómina","Unidad/ECO","Tipo de servicio","Hora prog. inicio","Hora prog. regreso","Confirmación entrada","Confirmación salida","Inicio real","Término real","Km desplazamiento","Km ida","Km regreso","Km otros tramos","Km total","Vel. máxima (km/h)","Vel. promedio (km/h)","Excesos de velocidad","Puntaje manejo suave","Comentario del cliente","Estatus Monitoreo","Hora Monitoreo"]];
+    for(const s of servs){
+      const ts = (tramoPor[s.id] || []).filter(t=>t.estado === "CERRADO");
+      const ida = ts.filter(t=>t.tipo_tramo === "SERVICIO" && !t.es_regreso);
+      const reg = ts.filter(t=>t.tipo_tramo === "SERVICIO" && t.es_regreso);
+      const desp = ts.filter(t=>t.tipo_tramo === "DESPLAZAMIENTO" && t.destino_tipo === "ESPECIAL");
+      const otros = ts.filter(t=>!ida.includes(t) && !reg.includes(t) && !desp.includes(t));
+      const sum = lst => lst.reduce((a,t)=>a + (Number(t.km)||0), 0);
+      const kD = sum(desp), kI = sum(ida), kR = sum(reg), kO = sum(otros);
+      const vmax = ts.length ? Math.max(...ts.map(t=>Number(t.vel_max)||0)) : null;
+      let vprom = null;
+      const conV = ts.filter(t=>t.vel_prom != null && Number(t.km) > 0);
+      if(conV.length) vprom = conV.reduce((a,t)=>a + Number(t.vel_prom)*Number(t.km), 0) / conV.reduce((a,t)=>a + Number(t.km), 0);
+      else { const sv = ts.filter(t=>t.vel_prom != null); if(sv.length) vprom = sv.reduce((a,t)=>a + Number(t.vel_prom), 0) / sv.length; }
+      const fines = ts.map(t=>t.fin_ts).filter(Boolean).sort();
+      const c = confPor[s.id] || {};
+      filas.push([
+        s.fecha || "", s.folio ?? "", s.cliente || "", s.origen || "", s.destino || "", s.operador_nombre || "", s.nomina || "",
+        s.unidad_texto || "", s.tipo_serv || "", s.hora_inicio_prog || "", s.hora_regreso_prog || "",
+        fechaHoraMX(c.ENTRADA ? c.ENTRADA.fecha_hora : null), fechaHoraMX(c.SALIDA ? c.SALIDA.fecha_hora : null),
+        fechaHoraMX(ida.length ? ida[0].inicio_ts : null), fechaHoraMX(fines.length ? fines[fines.length-1] : null),
+        csvNum(kD), csvNum(kI), csvNum(kR), csvNum(kO), csvNum(kD + kI + kR + kO),
+        vmax ? csvNum(vmax, 0) : "", vprom !== null ? csvNum(vprom, 1) : "",
+        excesosPor[s.id] || 0,
+        s.manejo_suave != null ? csvNum(s.manejo_suave, 0) : "",
+        (s.comentario_cliente || s.incidencia || ""),
+        s.monitoreo_estatus || "", fechaHoraMX(s.monitoreo_hora)
+      ]);
+    }
+    let csv = filas.map(r=>r.map(csvCel).join(";")).join("\r\n");
+    if(detalle.length){
+      detalle.sort((a,b)=> new Date(a.p.fecha_hora) - new Date(b.p.fecha_hora));
+      const det = [["DETALLE DE EXCESOS DE VELOCIDAD"],["Fecha","Hora","Folio","Operador","Velocidad (km/h)","Límite (km/h)","Liga de Maps"]];
+      for(const d of detalle){
+        det.push([soloFechaMX(d.p.fecha_hora), horaMX(d.p.fecha_hora).replace(" h",""), d.s.folio ?? "", d.s.operador_nombre || "", csvNum(d.p.velocidad, 0), d.lim, mapsLink(d.p.lat, d.p.lng)]);
+      }
+      csv += "\r\n\r\n" + det.map(r=>r.map(csvCel).join(";")).join("\r\n");
+    }
+    const blob = new Blob(["\ufeff" + csv], {type:"text/csv;charset=utf-8"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `servicios_especiales_${d1}_a_${d2}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+    $("dl-msg").textContent = `✅ Descargado: ${servs.length} servicios, ${detalle.length} eventos de exceso.`;
+  }catch(e){
+    $("dl-msg").textContent = "No se pudo generar la descarga. Revisa la conexión e inténtalo de nuevo.";
+  }
+  btn.disabled = false;
 }
 $("btn-login").onclick = login;
 $("btn-ver").onclick = cargar;
+$("btn-alerta").onclick = enviarAlerta;
+$("btn-cerrar-ruta").onclick = cerrarRuta;
+$("btn-descargar").onclick = descargarServicios;
 if(localStorage.getItem("se_admin")) entrar();
 </script>
 </body>
