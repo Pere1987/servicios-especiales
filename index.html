@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Servicios Especiales · SETTEPI</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b3d66">
+<style>
+  :root{--azul:#0b3d66;--amarillo:#f5b301;--fondo:#f2f5f8;--ok:#1e7d32;--gris:#5b6b7a}
+  *{box-sizing:border-box} body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--fondo);color:#12212e}
+  header{background:var(--azul);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:19px} header .sub{font-size:13px;opacity:.85}
+  main{max-width:640px;margin:0 auto;padding:14px}
+  .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .folio{font-weight:bold;color:var(--azul);font-size:17px}
+  .estado{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:bold;background:#e3ecf3;color:var(--azul)}
+  .estado.ok{background:#e0f2e4;color:var(--ok)} .estado.ruta{background:#fff3cd;color:#7a5b00}
+  button{display:block;width:100%;padding:13px;border:0;border-radius:10px;font-size:16px;font-weight:bold;margin-top:9px;cursor:pointer}
+  .b-azul{background:var(--azul);color:#fff} .b-amarillo{background:var(--amarillo);color:#12212e}
+  .b-verde{background:var(--ok);color:#fff} .b-gris{background:#e3ecf3;color:var(--azul)} .b-rojo{background:#b3261e;color:#fff}
+  button:disabled{opacity:.45}
+  input,select{width:100%;padding:12px;font-size:16px;border:1px solid #b9c6d0;border-radius:10px;margin-top:6px;background:#fff}
+  label{font-size:13px;font-weight:bold;color:var(--gris);display:block;margin-top:10px}
+  .aviso{background:#fff3cd;border:1.5px solid var(--amarillo);border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:12px}
+  .tramo-abierto{background:#e0f2e4;border:1.5px solid var(--ok)}
+  .mini{font-size:13px;color:var(--gris)} .fila{display:flex;justify-content:space-between;gap:8px}
+  a.mapa{color:var(--azul);font-weight:bold}
+  .oculto{display:none} .tabs{display:flex;gap:8px;margin-bottom:12px}
+  .tabs button{margin:0;background:#fff;color:var(--azul);border:1.5px solid var(--azul)}
+  .tabs button.act{background:var(--azul);color:#fff}
+  #msg{font-size:14px;min-height:20px;margin:8px 0;color:var(--ok);font-weight:bold}
+</style>
+</head>
+<body>
+<header>
+  <h1>Servicios Especiales</h1>
+  <div class="sub" id="quien">SETTEPI DE ORIENTE</div>
+</header>
+<main>
+  <!-- LOGIN -->
+  <section id="vista-login" class="card">
+    <p><strong>Entra con tu nómina y tu teléfono</strong></p>
+    <label>Número de nómina</label>
+    <input id="in-nomina" inputmode="numeric" autocomplete="username" placeholder="Ej. 21112345">
+    <label>Teléfono personal (10 dígitos)</label>
+    <input id="in-telefono" inputmode="tel" autocomplete="tel" placeholder="Ej. 2211234567">
+    <button class="b-azul" id="btn-login">Entrar</button>
+    <p class="mini" id="login-msg"></p>
+  </section>
+
+  <!-- APP -->
+  <section id="vista-app" class="oculto">
+    <div class="aviso">⚠️ <strong>Importante:</strong> el recorrido se registra solo mientras la app esté
+      <strong>abierta y con la pantalla encendida</strong>. Si bloqueas la pantalla o cierras la app,
+      el GPS se corta y ese tramo queda con huecos. Mantén la app abierta durante tu recorrido.</div>
+
+    <div id="msg"></div>
+
+    <div id="panel-tramo"></div>
+
+    <div class="tabs">
+      <button id="tab-hoy" class="act">Hoy</button>
+      <button id="tab-hist">Históricos</button>
+      <button id="tab-salir" class="b-gris">Salir</button>
+    </div>
+
+    <div id="vista-hoy">
+      <h3 style="margin:4px 0 8px">Mis servicios de hoy</h3>
+      <div id="lista-servicios"><p class="mini">Cargando…</p></div>
+
+      <div class="card">
+        <p style="margin:0"><strong>Nuevo desplazamiento</strong></p>
+        <p class="mini">Para moverte entre puntos (de tu casa o del término de tu ruta al especial, del especial a tu casa, a la planta o a tu servicio regular).</p>
+        <label>Desde</label>
+        <select id="d-origen"></select>
+        <label>Hacia</label>
+        <select id="d-destino"></select>
+        <label>Servicio relacionado (si aplica)</label>
+        <select id="d-servicio"><option value="">— Ninguno —</option></select>
+        <button class="b-amarillo" id="btn-desp">Iniciar desplazamiento</button>
+      </div>
+    </div>
+
+    <div id="vista-hist" class="oculto">
+      <h3 style="margin:4px 0 8px">Mis servicios anteriores (solo consulta)</h3>
+      <div id="lista-hist"></div>
+    </div>
+  </section>
+</main>
+
+<script src="./config.js"></script>
+<script>
+"use strict";
+const CFG = window.SE_CONFIG || {};
+const PUNTOS = ["CASA","TERMINO_RUTA","PLANTA","SERVICIO_REGULAR","ESPECIAL"];
+const PUNTO_TXT = {CASA:"Casa", TERMINO_RUTA:"Término de ruta", PLANTA:"Planta", SERVICIO_REGULAR:"Mi servicio (ruta regular)", ESPECIAL:"Servicio especial"};
+let yo = null;              // {nomina, nombre}
+let serviciosHoy = [];
+let confirmaciones = {};    // servicio_id -> {ENTRADA:row, SALIDA:row}
+let tramoAbierto = null;    // fila de tramos
+let gpsTimer = null, ultimoPunto = null, wakeLock = null;
+
+/* ---------- utilidades ---------- */
+const $ = (id) => document.getElementById(id);
+function hoyMX(){
+  const p = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  return p; // YYYY-MM-DD
+}
+function horaMX(ts){
+  return new Intl.DateTimeFormat("es-MX",{timeZone:"America/Mexico_City",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(ts));
+}
+function msg(t){ $("msg").textContent = t || ""; if(t) setTimeout(()=>{ if($("msg").textContent===t) $("msg").textContent=""; }, 6000); }
+function haversine(a,b){
+  const R=6371, dLat=(b.lat-a.lat)*Math.PI/180, dLng=(b.lng-a.lng)*Math.PI/180;
+  const s=Math.sin(dLat/2)**2 + Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(s));
+}
+async function sb(path, opts={}){
+  const r = await fetch(CFG.SUPABASE_URL + "/rest/v1/" + path, {
+    method: opts.method || "GET",
+    headers: {apikey: CFG.SUPABASE_ANON_KEY, Authorization: "Bearer " + CFG.SUPABASE_ANON_KEY,
+              "Content-Type": "application/json", Prefer: opts.prefer || "return=representation"},
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+  if(!r.ok) throw new Error("Supabase " + r.status + " " + (await r.text()).slice(0,160));
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+function posicion(){
+  return new Promise((res, rej) => {
+    if(!navigator.geolocation) return rej(new Error("Este teléfono no reporta ubicación"));
+    navigator.geolocation.getCurrentPosition(res, rej, {enableHighAccuracy:true, timeout:15000, maximumAge:20000});
+  });
+}
+
+/* ---------- login ---------- */
+async function login(){
+  const nomina = $("in-nomina").value.trim(), tel = $("in-telefono").value.replace(/\D/g,"");
+  $("login-msg").textContent = "Verificando…";
+  try{
+    const rows = await sb(`operadores?nomina=eq.${encodeURIComponent(nomina)}&telefono=eq.${encodeURIComponent(tel)}&activo=eq.true&select=nomina,nombre`);
+    if(!rows || !rows.length){ $("login-msg").textContent = "Datos no encontrados. Revisa tu nómina y tu teléfono."; return; }
+    yo = rows[0];
+    localStorage.setItem("se_sesion", JSON.stringify(yo));
+    entrar();
+  }catch(e){ $("login-msg").textContent = "No se pudo verificar. Revisa tu conexión e inténtalo de nuevo."; }
+}
+function entrar(){
+  $("vista-login").classList.add("oculto");
+  $("vista-app").classList.remove("oculto");
+  $("quien").textContent = yo.nombre + " · Nómina " + yo.nomina;
+  cargarHoy(); recuperarTramo();
+}
+function salir(){
+  localStorage.removeItem("se_sesion");
+  detenerGPS(); location.reload();
+}
+
+/* ---------- pantalla del día ---------- */
+async function cargarHoy(){
+  const hoy = hoyMX();
+  serviciosHoy = await sb(`servicios?nomina=eq.${yo.nomina}&fecha=eq.${hoy}&order=folio.asc&select=*`) || [];
+  confirmaciones = {};
+  if(serviciosHoy.length){
+    const ids = serviciosHoy.map(s=>s.id).join(",");
+    const confs = await sb(`confirmaciones?servicio_id=in.(${ids})&select=*`) || [];
+    for(const c of confs) (confirmaciones[c.servicio_id] = confirmaciones[c.servicio_id] || {})[c.tipo] = c;
+  }
+  const sel = $("d-servicio");
+  sel.innerHTML = '<option value="">— Ninguno —</option>' + serviciosHoy.map(s=>`<option value="${s.id}">Folio ${s.folio} · ${s.cliente||""}</option>`).join("");
+  pintarServicios();
+}
+function estadoServicio(s){
+  const c = confirmaciones[s.id] || {};
+  if(c.SALIDA) return ["Salida confirmada","ok"];
+  if(c.ENTRADA) return ["Entrada confirmada","ok"];
+  return ["Sin confirmar",""];
+}
+function pintarServicios(){
+  const c = $("lista-servicios");
+  if(!serviciosHoy.length){ c.innerHTML = '<div class="card"><p class="mini">No tienes servicios especiales asignados hoy.</p></div>'; return; }
+  c.innerHTML = serviciosHoy.map(s=>{
+    const conf = confirmaciones[s.id] || {};
+    const [txt, cls] = estadoServicio(s);
+    return `<div class="card">
+      <div class="fila"><span class="folio">Folio ${s.folio} · ${s.cliente||""}</span><span class="estado ${cls}">${txt}</span></div>
+      <p style="margin:8px 0 2px"><strong>${s.origen||""}</strong> → <strong>${s.destino||""}</strong></p>
+      <p class="mini" style="margin:2px 0">Inicio ${s.hora_inicio_prog||"—"} · Regreso ${s.hora_regreso_prog||"—"} · ${s.tipo_unidad||""} ${s.placas?("· "+s.placas):""} ${s.unidad_texto?("· Unidad "+s.unidad_texto):""}</p>
+      ${s.mapa_ruta ? `<p style="margin:4px 0"><a class="mapa" href="${s.mapa_ruta}" target="_blank" rel="noopener">Ver ruta en Maps</a></p>` : ""}
+      <button class="b-azul" ${conf.ENTRADA?"disabled":""} onclick="confirmar('${s.id}','ENTRADA')">${conf.ENTRADA?("✓ Entrada confirmada "+horaMX(conf.ENTRADA.fecha_hora)):"Confirmar entrada"}</button>
+      <button class="b-azul" ${conf.SALIDA?"disabled":""} onclick="confirmar('${s.id}','SALIDA')">${conf.SALIDA?("✓ Salida confirmada "+horaMX(conf.SALIDA.fecha_hora)):"Confirmar salida / regreso"}</button>
+      <button class="b-verde" onclick="llegue('${s.id}')">Llegué al servicio especial</button>
+      <button class="b-amarillo" onclick="inicioRegreso('${s.id}')">Inicio del servicio especial de regreso</button>
+      <button class="b-gris" onclick="terminoRegreso('${s.id}')">Término del servicio especial de regreso</button>
+    </div>`;
+  }).join("");
+}
+async function confirmar(servicioId, tipo){
+  let lat=null, lng=null;
+  try{ const p = await posicion(); lat=p.coords.latitude; lng=p.coords.longitude; }catch(e){}
+  await sb("confirmaciones", {method:"POST", body:{servicio_id:servicioId, nomina:yo.nomina, tipo, lat, lng}});
+  msg(tipo==="ENTRADA" ? "Entrada confirmada. Gracias." : "Salida confirmada. Gracias.");
+  await cargarHoy();
+}
+
+/* ---------- tramos y GPS ---------- */
+function pintarTramo(){
+  const p = $("panel-tramo");
+  if(!tramoAbierto){ p.innerHTML=""; return; }
+  const t = tramoAbierto;
+  const nombre = t.tipo_tramo==="SERVICIO"
+    ? (t.es_regreso ? "Servicio especial de REGRESO" : "Servicio especial de IDA")
+    : `Desplazamiento ${PUNTO_TXT[t.origen_tipo]} → ${PUNTO_TXT[t.destino_tipo]}`;
+  p.innerHTML = `<div class="card tramo-abierto">
+    <div class="fila"><strong>▶ Recorrido en curso</strong><span class="mini">desde ${horaMX(t.inicio_ts)}</span></div>
+    <p style="margin:6px 0">${nombre}</p>
+    <p class="mini" id="tramo-datos">Registrando GPS cada minuto…</p>
+    <button class="b-rojo" onclick="terminarTramo()">Terminar tramo</button>
+  </div>`;
+}
+async function abrirTramo(datos){
+  if(tramoAbierto){ msg("Ya tienes un tramo abierto. Termínalo antes de abrir otro."); return null; }
+  const rows = await sb("tramos", {method:"POST", body:{nomina:yo.nomina, ...datos}});
+  tramoAbierto = rows[0]; ultimoPunto = null;
+  pintarTramo(); iniciarGPS();
+  try{ const p = await posicion(); await registrarPunto(p); }catch(e){}
+  return tramoAbierto;
+}
+async function iniciarDesplazamiento(){
+  const o = $("d-origen").value, d = $("d-destino").value, sid = $("d-servicio").value || null;
+  if(o===d){ msg("El origen y el destino no pueden ser el mismo punto."); return; }
+  await abrirTramo({servicio_id:sid, tipo_tramo:"DESPLAZAMIENTO", es_regreso:false, origen_tipo:o, destino_tipo:d});
+  msg("Desplazamiento iniciado. Mantén la app abierta.");
+}
+async function llegue(servicioId){
+  // Si venía en un desplazamiento hacia el especial, ese tramo se cierra aquí.
+  if(tramoAbierto && tramoAbierto.tipo_tramo==="DESPLAZAMIENTO" && tramoAbierto.destino_tipo==="ESPECIAL"){
+    await terminarTramo(true);
+  }
+  if(tramoAbierto){ msg("Termina el tramo actual antes de iniciar el servicio."); return; }
+  await abrirTramo({servicio_id:servicioId, tipo_tramo:"SERVICIO", es_regreso:false, origen_tipo:"ESPECIAL", destino_tipo:"ESPECIAL"});
+  msg("Llegaste al servicio especial. Inició el conteo de kilómetros.");
+}
+async function inicioRegreso(servicioId){
+  if(tramoAbierto){ msg("Ya tienes un tramo abierto. Termínalo primero."); return; }
+  await abrirTramo({servicio_id:servicioId, tipo_tramo:"SERVICIO", es_regreso:true, origen_tipo:"ESPECIAL", destino_tipo:"ESPECIAL"});
+  msg("Inició el servicio especial de regreso.");
+}
+async function terminoRegreso(servicioId){
+  if(!tramoAbierto || !tramoAbierto.es_regreso){ msg("No hay un tramo de regreso abierto."); return; }
+  await terminarTramo();
+  msg("Regreso terminado. Servicio cerrado.");
+}
+function iniciarGPS(){
+  detenerGPS();
+  gpsTimer = setInterval(async ()=>{ try{ const p = await posicion(); await registrarPunto(p); }catch(e){} }, 60000);
+  if(navigator.wakeLock) navigator.wakeLock.request("screen").then(w=>{wakeLock=w;}).catch(()=>{});
+}
+function detenerGPS(){ if(gpsTimer){ clearInterval(gpsTimer); gpsTimer=null; } if(wakeLock){ try{wakeLock.release();}catch(e){} wakeLock=null; } }
+async function registrarPunto(p){
+  if(!tramoAbierto) return;
+  const pt = {lat:p.coords.latitude, lng:p.coords.longitude};
+  let vel = (p.coords.speed!=null && p.coords.speed>=0) ? Math.round(p.coords.speed*3.6*10)/10 : null;
+  let kmTramo = null;
+  if(ultimoPunto){
+    kmTramo = Math.round(haversine(ultimoPunto, pt)*1000)/1000;
+    if(vel===null && kmTramo>0){
+      const dt = (Date.now()-ultimoPunto.ts)/3600000;
+      if(dt>0) vel = Math.round((kmTramo/dt)*10)/10;
+    }
+  }
+  const fila = {tramo_id:tramoAbierto.id, lat:pt.lat, lng:pt.lng, velocidad:vel, km_tramo:kmTramo};
+  try{
+    await sb("puntos_gps", {method:"POST", body:fila, prefer:"return=minimal"});
+    ultimoPunto = {...pt, ts:Date.now()};
+  }catch(e){
+    const cola = JSON.parse(localStorage.getItem("se_pendientes")||"[]");
+    cola.push(fila); localStorage.setItem("se_pendientes", JSON.stringify(cola));
+    ultimoPunto = {...pt, ts:Date.now()};
+  }
+  // reintento de la cola sin conexión
+  const cola = JSON.parse(localStorage.getItem("se_pendientes")||"[]");
+  if(cola.length){
+    const quedan = [];
+    for(const f of cola){ try{ await sb("puntos_gps",{method:"POST",body:f,prefer:"return=minimal"}); }catch(e){ quedan.push(f); } }
+    localStorage.setItem("se_pendientes", JSON.stringify(quedan));
+  }
+  const d = $("tramo-datos");
+  if(d) d.textContent = "Último punto: " + horaMX(Date.now()) + " h · GPS activo. No bloquees la pantalla.";
+}
+async function terminarTramo(silencioso){
+  if(!tramoAbierto) return;
+  const id = tramoAbierto.id;
+  try{ const p = await posicion(); await registrarPunto(p); }catch(e){}
+  detenerGPS();
+  let km=0, vmax=null, vprom=null;
+  try{
+    const pts = await sb(`puntos_gps?tramo_id=eq.${id}&order=fecha_hora.asc&select=km_tramo,velocidad`) || [];
+    km = Math.round(pts.reduce((a,x)=>a+(Number(x.km_tramo)||0),0)*100)/100;
+    const vels = pts.map(x=>Number(x.velocidad)).filter(v=>!isNaN(v) && v>0);
+    if(vels.length){ vmax = Math.max(...vels); vprom = Math.round((vels.reduce((a,b)=>a+b,0)/vels.length)*10)/10; }
+  }catch(e){}
+  await sb(`tramos?id=eq.${id}`, {method:"PATCH", body:{fin_ts:new Date().toISOString(), km, vel_max:vmax, vel_prom:vprom, estado:"CERRADO"}, prefer:"return=minimal"});
+  tramoAbierto = null; pintarTramo();
+  if(!silencioso) msg(`Tramo terminado. Recorrido: ${km} km.`);
+}
+async function recuperarTramo(){
+  try{
+    const rows = await sb(`tramos?nomina=eq.${yo.nomina}&estado=eq.ABIERTO&order=created_at.desc&limit=1&select=*`) || [];
+    if(rows.length){
+      tramoAbierto = rows[0]; pintarTramo(); iniciarGPS();
+      const pts = await sb(`puntos_gps?tramo_id=eq.${tramoAbierto.id}&order=fecha_hora.desc&limit=1&select=lat,lng`) || [];
+      if(pts.length) ultimoPunto = {lat:pts[0].lat, lng:pts[0].lng, ts:Date.now()};
+      msg("Tienes un tramo abierto. Se reanudó el registro; termínalo al llegar.");
+    }
+  }catch(e){}
+}
+
+/* ---------- históricos ---------- */
+async function cargarHist(){
+  const hoy = hoyMX();
+  const servs = await sb(`servicios?nomina=eq.${yo.nomina}&fecha=lt.${hoy}&order=fecha.desc,folio.desc&limit=60&select=folio,fecha,cliente,origen,destino,hora_inicio_prog,hora_regreso_prog`) || [];
+  const tramos = await sb(`tramos?nomina=eq.${yo.nomina}&estado=eq.CERRADO&order=created_at.desc&limit=60&select=tipo_tramo,es_regreso,origen_tipo,destino_tipo,km,vel_max,vel_prom,created_at`) || [];
+  $("lista-hist").innerHTML =
+    (servs.length ? servs.map(s=>`<div class="card"><span class="folio">Folio ${s.folio} · ${s.fecha}</span>
+      <p style="margin:6px 0 2px"><strong>${s.cliente||""}</strong> — ${s.origen||""} → ${s.destino||""}</p>
+      <p class="mini" style="margin:0">${s.hora_inicio_prog||""} a ${s.hora_regreso_prog||""}</p></div>`).join("") : '<p class="mini">Sin servicios anteriores.</p>') +
+    "<h4>Tramos registrados</h4>" +
+    (tramos.length ? tramos.map(t=>`<div class="card"><strong>${t.tipo_tramo==="SERVICIO" ? (t.es_regreso?"Servicio de regreso":"Servicio de ida") : ("Desplazamiento "+PUNTO_TXT[t.origen_tipo]+" → "+PUNTO_TXT[t.destino_tipo])}</strong>
+      <p class="mini" style="margin:4px 0 0">${t.created_at.slice(0,10)} · ${t.km??"—"} km · Vel. máx ${t.vel_max??"—"} km/h · prom ${t.vel_prom??"—"} km/h</p></div>`).join("") : '<p class="mini">Sin tramos registrados.</p>');
+}
+
+/* ---------- arranque ---------- */
+(function init(){
+  for(const p of PUNTOS){
+    $("d-origen").insertAdjacentHTML("beforeend", `<option value="${p}">${PUNTO_TXT[p]}</option>`);
+    $("d-destino").insertAdjacentHTML("beforeend", `<option value="${p}">${PUNTO_TXT[p]}</option>`);
+  }
+  $("d-origen").value = "CASA"; $("d-destino").value = "ESPECIAL";
+  $("btn-login").onclick = login;
+  $("btn-desp").onclick = iniciarDesplazamiento;
+  $("tab-salir").onclick = salir;
+  $("tab-hoy").onclick = ()=>{ $("vista-hoy").classList.remove("oculto"); $("vista-hist").classList.add("oculto"); $("tab-hoy").classList.add("act"); $("tab-hist").classList.remove("act"); };
+  $("tab-hist").onclick = ()=>{ $("vista-hist").classList.remove("oculto"); $("vista-hoy").classList.add("oculto"); $("tab-hist").classList.add("act"); $("tab-hoy").classList.remove("act"); cargarHist(); };
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  const sesion = localStorage.getItem("se_sesion");
+  if(sesion){ try{ yo = JSON.parse(sesion); entrar(); }catch(e){} }
+})();
+</script>
+</body>
+</html>

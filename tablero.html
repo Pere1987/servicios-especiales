@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero Servicios Especiales · SETTEPI</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b3d66">
+<style>
+  :root{--azul:#0b3d66;--amarillo:#f5b301;--fondo:#f2f5f8;--ok:#1e7d32;--gris:#5b6b7a;--rojo:#b3261e}
+  *{box-sizing:border-box} body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--fondo);color:#12212e}
+  header{background:var(--azul);color:#fff;padding:14px 16px}
+  header h1{margin:0;font-size:19px} header .sub{font-size:13px;opacity:.85}
+  main{max-width:900px;margin:0 auto;padding:14px}
+  .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  input{padding:11px;font-size:15px;border:1px solid #b9c6d0;border-radius:10px}
+  button{padding:11px 18px;border:0;border-radius:10px;font-size:15px;font-weight:bold;background:var(--azul);color:#fff;cursor:pointer}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:7px 6px;border-bottom:1px solid #e3ecf3;text-align:left;vertical-align:top}
+  th{color:var(--azul)} .ok{color:var(--ok);font-weight:bold} .no{color:var(--rojo);font-weight:bold}
+  .mini{font-size:12.5px;color:var(--gris)} .oculto{display:none}
+  a{color:var(--azul);font-weight:bold}
+  .envivo{display:inline-block;background:#e0f2e4;color:var(--ok);border-radius:16px;padding:2px 10px;font-size:12px;font-weight:bold}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tablero · Servicios Especiales</h1>
+  <div class="sub">SETTEPI DE ORIENTE — confirmaciones, llegadas, recorridos y km en vivo</div>
+</header>
+<main>
+  <section id="vista-login" class="card">
+    <p><strong>Acceso administrador</strong></p>
+    <p class="mini">Nómina de administrador y teléfono, como en Base de Placas.</p>
+    <p><input id="in-nomina" inputmode="numeric" placeholder="Nómina" style="width:200px">
+       <input id="in-telefono" inputmode="tel" placeholder="Teléfono" style="width:200px">
+       <button id="btn-login">Entrar</button></p>
+    <p class="mini" id="login-msg"></p>
+  </section>
+
+  <section id="vista-tablero" class="oculto">
+    <div class="card">
+      <label><strong>Fecha:</strong> <input type="date" id="in-fecha"></label>
+      <button id="btn-ver">Ver</button>
+      <span class="envivo">● Actualización automática cada 30 s</span>
+      <span class="mini" id="actualizado"></span>
+      <p class="mini" id="resumen" style="margin:8px 0 0"></p>
+    </div>
+    <div class="card" style="overflow-x:auto">
+      <table>
+        <thead><tr>
+          <th>Folio</th><th>Cliente / Ruta</th><th>Operador</th><th>Conf. entrada</th>
+          <th>Conf. salida</th><th>Tramos / estado</th><th>Km folio</th>
+        </tr></thead>
+        <tbody id="filas"><tr><td colspan="7" class="mini">Cargando…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Tramos abiertos ahora</h3>
+      <div id="abiertos"><p class="mini">—</p></div>
+    </div>
+  </section>
+</main>
+
+<script src="./config.js"></script>
+<script>
+"use strict";
+const CFG = window.SE_CONFIG || {};
+const $ = (id) => document.getElementById(id);
+function hoyMX(){
+  return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+}
+function horaMX(ts){
+  return ts ? new Intl.DateTimeFormat("es-MX",{timeZone:"America/Mexico_City",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(ts)) + " h" : "—";
+}
+async function sb(path){
+  const r = await fetch(CFG.SUPABASE_URL + "/rest/v1/" + path, {
+    headers:{apikey:CFG.SUPABASE_ANON_KEY, Authorization:"Bearer " + CFG.SUPABASE_ANON_KEY}
+  });
+  if(!r.ok) throw new Error("Supabase " + r.status);
+  return r.json();
+}
+async function login(){
+  const nomina = $("in-nomina").value.trim(), tel = $("in-telefono").value.replace(/\D/g,"");
+  if(nomina !== CFG.ADMIN_NOMINA){ $("login-msg").textContent = "Esa nómina no es de administrador."; return; }
+  try{
+    const rows = await sb(`operadores?nomina=eq.${nomina}&telefono=eq.${encodeURIComponent(tel)}&select=nomina,nombre`);
+    if(!rows.length){ $("login-msg").textContent = "Datos no encontrados."; return; }
+    localStorage.setItem("se_admin", JSON.stringify(rows[0]));
+    entrar();
+  }catch(e){ $("login-msg").textContent = "No se pudo verificar. Revisa la conexión."; }
+}
+function entrar(){
+  $("vista-login").classList.add("oculto");
+  $("vista-tablero").classList.remove("oculto");
+  $("in-fecha").value = hoyMX();
+  cargar(); setInterval(cargar, 30000);
+}
+async function cargar(){
+  const fecha = $("in-fecha").value || hoyMX();
+  try{
+    const servs = await sb(`servicios?fecha=eq.${fecha}&order=folio.asc&select=*`) || [];
+    const ids = servs.map(s=>s.id);
+    let confs = [], tramos = [];
+    if(ids.length){
+      confs = await sb(`confirmaciones?servicio_id=in.(${ids.join(",")})&select=*`) || [];
+      tramos = await sb(`tramos?servicio_id=in.(${ids.join(",")})&select=*`) || [];
+    }
+    const confPor = {}, tramoPor = {};
+    for(const c of confs) (confPor[c.servicio_id] = confPor[c.servicio_id] || {})[c.tipo] = c;
+    for(const t of tramos) (tramoPor[t.servicio_id] = tramoPor[t.servicio_id] || []).push(t);
+    let nConf = 0;
+    $("filas").innerHTML = servs.length ? servs.map(s=>{
+      const c = confPor[s.id] || {}, ts = tramoPor[s.id] || [];
+      if(c.ENTRADA) nConf++;
+      const kmTotal = ts.filter(t=>t.estado==="CERRADO").reduce((a,t)=>a+(Number(t.km)||0),0);
+      const abierto = ts.find(t=>t.estado==="ABIERTO");
+      const estado = abierto ? `<span class="ok">En recorrido desde ${horaMX(abierto.inicio_ts)}</span>`
+        : (ts.length ? "Cerrado" : (c.ENTRADA ? "Confirmado" : "<span class='no'>Sin confirmar</span>"));
+      return `<tr>
+        <td><strong>${s.folio}</strong><br><span class="mini">${s.hora_inicio_prog||""}–${s.hora_regreso_prog||""}</span></td>
+        <td>${s.cliente||""}<br><span class="mini">${s.origen||""} → ${s.destino||""}</span></td>
+        <td>${s.operador_nombre||"—"}<br><span class="mini">${s.placas||""} ${s.unidad_texto?("· U "+s.unidad_texto):""}</span></td>
+        <td>${c.ENTRADA ? `<span class="ok">✓ ${horaMX(c.ENTRADA.fecha_hora)}</span><br><span class="mini">${c.ENTRADA.nomina}</span>` : "<span class='no'>Pendiente</span>"}</td>
+        <td>${c.SALIDA ? `<span class="ok">✓ ${horaMX(c.SALIDA.fecha_hora)}</span><br><span class="mini">${c.SALIDA.nomina}</span>` : "—"}</td>
+        <td>${estado}<br><span class="mini">${ts.map(t=>(t.tipo_tramo==="SERVICIO"?(t.es_regreso?"Regreso":"Ida"):"Desp.")+" "+(t.km??"—")+" km").join(" · ")||""}</span></td>
+        <td><strong>${kmTotal ? kmTotal.toFixed(2) : "—"}</strong></td>
+      </tr>`;
+    }).join("") : '<tr><td colspan="7" class="mini">Sin servicios en esta fecha.</td></tr>';
+    $("resumen").textContent = `${servs.length} servicios · ${nConf} con entrada confirmada · ${servs.length-nConf} pendientes de confirmar`;
+    $("actualizado").textContent = "· actualizado " + horaMX(Date.now());
+
+    // Tramos abiertos (de cualquier servicio o sueltos) con su último punto
+    const abiertos = await sb(`tramos?estado=eq.ABIERTO&order=inicio_ts.asc&select=*,operadores(nombre)`) || [];
+    if(!abiertos.length){ $("abiertos").innerHTML = '<p class="mini">Ningún tramo abierto.</p>'; }
+    else{
+      const html = [];
+      for(const t of abiertos){
+        const pts = await sb(`puntos_gps?tramo_id=eq.${t.id}&order=fecha_hora.desc&limit=1&select=lat,lng,fecha_hora`) || [];
+        const ultimo = pts.length ? `<a href="https://www.google.com/maps/search/?api=1&query=${pts[0].lat},${pts[0].lng}" target="_blank" rel="noopener">Último punto ${horaMX(pts[0].fecha_hora)}</a>` : "Sin puntos aún";
+        html.push(`<p style="margin:6px 0"><strong>${(t.operadores||{}).nombre||t.nomina}</strong> · ${t.tipo_tramo==="SERVICIO"?(t.es_regreso?"Servicio de regreso":"Servicio de ida"):("Desplazamiento "+t.origen_tipo+" → "+t.destino_tipo)} · desde ${horaMX(t.inicio_ts)} · ${ultimo}</p>`);
+      }
+      $("abiertos").innerHTML = html.join("");
+    }
+  }catch(e){
+    $("filas").innerHTML = '<tr><td colspan="7" class="mini">Error al cargar. Se reintenta en 30 s.</td></tr>';
+  }
+}
+$("btn-login").onclick = login;
+$("btn-ver").onclick = cargar;
+if(localStorage.getItem("se_admin")) entrar();
+</script>
+</body>
+</html>
