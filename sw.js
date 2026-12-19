@@ -1,7 +1,7 @@
 // Service worker: el cascarón HTML se pide SIEMPRE a la red primero (para
 // que las actualizaciones del tablero/app se vean de inmediato) y la caché
 // solo es respaldo sin conexión. Los datos siempre van a la red/Supabase.
-const CACHE = "se-especiales-v17";
+const CACHE = "se-especiales-v18";
 const SHELL = ["./", "./index.html", "./tablero.html", "./instructivo.html", "./celebracion.html", "./plantilla-demo.jpg", "./config.js", "./manifest.webmanifest", "./icon.svg", "./settepi-logo.png", "./settepi-logo-transparente.png", "./instructivo.png", "./fondo.jpg"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

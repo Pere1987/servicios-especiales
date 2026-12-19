@@ -230,6 +230,7 @@
   .reco-card .reco-txt{font-size:21.5px;font-weight:900;color:var(--azul);line-height:1.35;margin:6px 0}
   .reco-card img{width:130px;height:130px;object-fit:cover;border-radius:50%;border:3px solid var(--amarillo);margin:8px auto;display:block}
   .mes-banner img.plantilla{width:100%;max-width:430px;height:auto;border-radius:12px}
+  .mes-banner .dest-leyenda{font-size:14.5px;font-weight:700;color:var(--amarillo);margin:8px 0 0;line-height:1.45}
   .reco-card img.reco-plantilla{width:100%;max-width:380px;height:auto;border-radius:12px}
   .reco-card label{display:block;text-align:left;margin:10px 0 2px;font-weight:bold}
   a.btn-desc{display:block;background:var(--azul);color:#fff;text-decoration:none;font-weight:bold;padding:13px;border-radius:10px;margin:8px 0;font-size:16px;text-align:center}
@@ -420,6 +421,8 @@
     <div id="panel-reconocimiento"></div>
 
     <div id="panel-mes"></div>
+
+    <div id="panel-destacado"></div>
 
     <div id="panel-estrellas"></div>
 
@@ -760,6 +763,7 @@ function entrar(){
   $("quien").textContent = yo.nombre + " · Nómina " + yo.nomina;
   cargarHoy(); recuperarTramo();
   cargarEstrellas(); cargarTrivia(); cargarCiclo(); iniciarAlertas();
+  cargarDestacado();   // plantilla del destacado vigente, exhibida en la portada (2026-12-18)
   cargarReconocimiento().then(()=>verificarCelebracion());   // fiesta del reconocimiento, una sola vez (2026-12-18)
 }
 function salir(){
@@ -1670,6 +1674,30 @@ function chillidoExceso(){
       o.start(t0 + i*0.3); o.stop(t0 + i*0.3 + 0.29);
     }
   }catch(e){ /* sin audio no pasa nada: el banner y la vibración siguen */ }
+}
+
+/* ---------- destacado vigente: su plantilla exhibida en la portada ----------
+   Orden de Hector (2026-12-18 20:44): la plantilla del operador destacado
+   (el de más puntos) se mantiene visible en la pantalla principal de la
+   app, para TODOS los que entren, hasta que al final del mes otro
+   operador tenga los puntos más altos, y así sucesivamente mes con mes.
+   El dato vive en Supabase, tabla `destacado_actual` (UN solo renglón,
+   id=1): cambiar al destacado NO requiere tocar código — se actualiza el
+   renglón con sync/seed_destacado.py (ver sql/destacado.sql y ESTADO.md).
+   Si la tabla aún no existe, el panel queda vacío y la app sigue igual. */
+async function cargarDestacado(){
+  try{
+    const filas = await sb(`destacado_actual?select=nombre,nomina,ciclo,mes_texto,leyenda,imagen&order=id.asc&limit=1`) || [];
+    const d = filas[0];
+    if(!d || !d.imagen) return;
+    $("panel-destacado").innerHTML = `<div class="card mes-banner">
+      <p class="mes-tit">⭐ OPERADOR DESTACADO</p>
+      <img class="plantilla" src="${d.imagen}" alt="Plantilla del operador destacado">
+      <p class="mes-nombre">${esc(d.nombre || "")}</p>
+      <p class="mes-ciclo">${esc(d.mes_texto || d.ciclo || "")}</p>
+      ${d.leyenda ? `<p class="dest-leyenda">${esc(d.leyenda)}</p>` : ""}
+    </div>`;
+  }catch(e){ /* destacado_actual llega con sql/destacado.sql */ }
 }
 
 /* ---------- reconocimiento: Operador del Mes y Top 3 ----------
