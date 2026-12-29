@@ -1303,11 +1303,23 @@ async function cargarMapaVivo(){
     const servPor = {};
     const sids = [...new Set(abiertos.map(t=>t.servicio_id).filter(Boolean))];
     if(sids.length){
-      const ss = await sb(`servicios?id=in.(${sids.join(",")})&select=id,folio,cliente,operador_nombre,placas,nomina`) || [];
+      const ss = await sb(`servicios?id=in.(${sids.join(",")})&select=id,folio,cliente,operador_nombre,placas,nomina,fecha`) || [];
       for(const s of ss) servPor[s.id] = s;
     }
+    // Corrección de Hector (2026-12-29): si el viaje ya cerró, su ubicación
+    // NO aparece. Un tramo que el operador no cerró en la app queda ABIERTO
+    // en la base para siempre; por eso solo se pintan los tramos abiertos de
+    // servicios de HOY o de AYER (el de ayer cubre el regreso que cruza la
+    // medianoche). Los de días anteriores ya terminaron: no se muestran.
+    const hoyV = hoyMX();
+    const dAyer = new Date(hoyV + "T12:00:00"); dAyer.setDate(dAyer.getDate() - 1);
+    const ayerV = dAyer.toISOString().slice(0, 10);
+    const abiertosVigentes = abiertos.filter(t => {
+      const s = servPor[t.servicio_id];
+      return s && s.fecha >= ayerV && s.fecha <= hoyV;
+    });
     const unidades = [], sinPuntos = [];
-    for(const t of abiertos){
+    for(const t of abiertosVigentes){
       const pts = limpiarPuntos(await puntosDeTramo(t.id));   // estela LIMPIA del tramo, ascendente (recalibración)
       const s = servPor[t.servicio_id] || null;
       if(!pts.length){ sinPuntos.push({t, s}); continue; }
